@@ -1,23 +1,14 @@
 {
-  "last_updated": "2026-11-29 11:11:21 AM",
+  "last_updated": "2026-11-30 01:27:09 AM",
   "period_days": 7,
   "trending": [
     {
       "game": "Battlefield",
-      "views_7d": 1952,
-      "avg_per_video": 976,
+      "views_7d": 1972,
+      "avg_per_video": 986,
       "trend": "steady",
-      "ratio": 1.172607128554265,
+      "ratio": 1.2560509554140127,
       "fb_link": "https://www.facebook.com/reel/1805182220564605/",
-      "source_link": ""
-    },
-    {
-      "game": "CodblackCopsColdwar",
-      "views_7d": 937,
-      "avg_per_video": 937,
-      "trend": "steady",
-      "ratio": 1.1257509010812976,
-      "fb_link": "https://www.facebook.com/reel/3015647978790335/",
       "source_link": ""
     }
   ],
@@ -27,17 +18,17 @@
       "views_7d": 584,
       "avg_per_video": 584,
       "trend": "slow",
-      "ratio": 0.7016419703644373,
+      "ratio": 0.7439490445859872,
       "fb_link": "https://www.facebook.com/reel/977909011678466/",
       "source_link": ""
     }
   ],
   "recommendation": {
     "game": "Battlefield",
-    "views_7d": 1952,
-    "avg_per_video": 976,
+    "views_7d": 1972,
+    "avg_per_video": 986,
     "trend": "steady",
-    "ratio": 1.172607128554265,
+    "ratio": 1.2560509554140127,
     "fb_link": "https://www.facebook.com/reel/1805182220564605/",
     "source_link": ""
   }
