@@ -1,34 +1,24 @@
 {
-  "last_updated": "2026-11-30 01:27:09 AM",
+  "last_updated": "2026-11-30 11:45:42 AM",
   "period_days": 7,
   "trending": [
     {
       "game": "Battlefield",
-      "views_7d": 1972,
-      "avg_per_video": 986,
+      "views_7d": 1975,
+      "avg_per_video": 987,
       "trend": "steady",
-      "ratio": 1.2560509554140127,
+      "ratio": 1.0,
       "fb_link": "https://www.facebook.com/reel/1805182220564605/",
       "source_link": ""
     }
   ],
-  "below_avg": [
-    {
-      "game": "GTA6",
-      "views_7d": 584,
-      "avg_per_video": 584,
-      "trend": "slow",
-      "ratio": 0.7439490445859872,
-      "fb_link": "https://www.facebook.com/reel/977909011678466/",
-      "source_link": ""
-    }
-  ],
+  "below_avg": [],
   "recommendation": {
     "game": "Battlefield",
-    "views_7d": 1972,
-    "avg_per_video": 986,
+    "views_7d": 1975,
+    "avg_per_video": 987,
     "trend": "steady",
-    "ratio": 1.2560509554140127,
+    "ratio": 1.0,
     "fb_link": "https://www.facebook.com/reel/1805182220564605/",
     "source_link": ""
   }
