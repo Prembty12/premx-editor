@@ -9,3 +9,4 @@ ModernWarfare4DMZ_8 | Link: https://github.com/Prembty12/premx-editor/releases/d
 ModernWarfare4DMZ_9 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_9.mp4
 ModernWarfare4DMZ_10 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_10.mp4
 ModernWarfare4DMZ_11 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_11.mp4
+ModernWarfare4DMZ_12 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_12.mp4
