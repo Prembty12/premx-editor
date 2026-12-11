@@ -1,1 +1,2 @@
 ModernWarfare4DMZ_11 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_11.mp4 | REJECT (OpenRouter): Only slow corridor walking no combat action
+ModernWarfare4DMZ_9 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_9.mp4 | REJECT (OpenRouter): Boring walking and empty corridors dominate
