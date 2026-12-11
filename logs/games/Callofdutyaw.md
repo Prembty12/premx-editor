@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 28 | **Last Updated:** 2026-12-11 07:03:39 AM IST
+**Total Videos:** 28 | **Last Updated:** 2026-12-11 07:06:02 AM IST
 
 ---
 
@@ -24,14 +24,14 @@
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
 | 1 | Escape.from.Atlas.High.Security.Prison26 | [🔵 FB](https://www.facebook.com/17882052465685094) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison26.mp4) |
-| 2 | Escape.from.Atlas.High.Security.Prison12 | [🔵 FB](https://www.facebook.com/18092522651633275) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison12.mp4) |
-| 3 | Escape.from.Atlas.High.Security.Prison10 | [🔵 FB](https://www.facebook.com/17942736384317083) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison10.mp4) |
+| 2 | Escape.from.Atlas.High.Security.Prison10 | [🔵 FB](https://www.facebook.com/17942736384317083) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison10.mp4) |
+| 3 | Escape.from.Atlas.High.Security.Prison12 | [🔵 FB](https://www.facebook.com/18092522651633275) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison12.mp4) |
 | 4 | Escape.from.Atlas.High.Security.Prison7 | [🔵 FB](https://www.facebook.com/18176246245440399) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison7.mp4) |
 | 5 | Escape.from.Atlas.High.Security.Prison23 | [🔵 FB](https://www.facebook.com/18206166976369181) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison23.mp4) |
-| 6 | Escape.from.Atlas.High.Security.Prison2 | [🔵 FB](https://www.facebook.com/18110703098116867) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison2.mp4) |
-| 7 | Escape.from.Atlas.High.Security.Prison21 | [🔵 FB](https://www.facebook.com/18117315269065959) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison21.mp4) |
-| 8 | Escape.from.Atlas.High.Security.Prison8 | [🔵 FB](https://www.facebook.com/17868623217646823) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison8.mp4) |
-| 9 | Escape.from.Atlas.High.Security.Prison13 | [🔵 FB](https://www.facebook.com/17902714545353529) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison13.mp4) |
+| 6 | Escape.from.Atlas.High.Security.Prison8 | [🔵 FB](https://www.facebook.com/17868623217646823) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison8.mp4) |
+| 7 | Escape.from.Atlas.High.Security.Prison2 | [🔵 FB](https://www.facebook.com/18110703098116867) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison2.mp4) |
+| 8 | Escape.from.Atlas.High.Security.Prison13 | [🔵 FB](https://www.facebook.com/17902714545353529) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison13.mp4) |
+| 9 | Escape.from.Atlas.High.Security.Prison21 | [🔵 FB](https://www.facebook.com/18117315269065959) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison21.mp4) |
 | 10 | Escape.from.Atlas.High.Security.Prison20 | [🔵 FB](https://www.facebook.com/17898060585668216) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison20.mp4) |
 | 11 | Escape.from.Atlas.High.Security.Prison3 | [🔵 FB](https://www.facebook.com/18076491584710697) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison3.mp4) |
 | 12 | Escape.from.Atlas.High.Security.Prison31 | [🔵 FB](https://www.facebook.com/18197959228388326) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison31.mp4) |
@@ -44,10 +44,10 @@
 | 19 | Escape.from.Atlas.High.Security.Prison36 | [🔵 FB](https://www.facebook.com/18374376172300320) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison36.mp4) |
 | 20 | Escape.from.Atlas.High.Security.Prison15 | [🔵 FB](https://www.facebook.com/17968621028960018) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison15.mp4) |
 | 21 | Escape.from.Atlas.High.Security.Prison29 | [🔵 FB](https://www.facebook.com/18150298930557097) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison29.mp4) |
-| 22 | Escape.from.Atlas.High.Security.Prison11 | [🔵 FB](https://www.facebook.com/18216765841345938) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison11.mp4) |
-| 23 | Escape.from.Atlas.High.Security.Prison17 | [🔵 FB](https://www.facebook.com/17887704135619619) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison17.mp4) |
-| 24 | Escape.from.Atlas.High.Security.Prison32 | [🔵 FB](https://www.facebook.com/18129158500696013) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison32.mp4) |
-| 25 | Escape.from.Atlas.High.Security.Prison18 | [🔵 FB](https://www.facebook.com/18192006304402925) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison18.mp4) |
-| 26 | Escape.from.Atlas.High.Security.Prison19 | [🔵 FB](https://www.facebook.com/18379967782234795) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison19.mp4) |
-| 27 | Escape.from.Atlas.High.Security.Prison37 | [🔵 FB](https://www.facebook.com/18013166705982443) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison37.mp4) |
-| 28 | Escape.from.Atlas.High.Security.Prison22 | [🔵 FB](https://www.facebook.com/18198619732375664) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison22.mp4) |
+| 22 | Escape.from.Atlas.High.Security.Prison17 | [🔵 FB](https://www.facebook.com/17887704135619619) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison17.mp4) |
+| 23 | Escape.from.Atlas.High.Security.Prison11 | [🔵 FB](https://www.facebook.com/18216765841345938) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison11.mp4) |
+| 24 | Escape.from.Atlas.High.Security.Prison18 | [🔵 FB](https://www.facebook.com/18192006304402925) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison18.mp4) |
+| 25 | Escape.from.Atlas.High.Security.Prison32 | [🔵 FB](https://www.facebook.com/18129158500696013) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison32.mp4) |
+| 26 | Escape.from.Atlas.High.Security.Prison22 | [🔵 FB](https://www.facebook.com/18198619732375664) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison22.mp4) |
+| 27 | Escape.from.Atlas.High.Security.Prison19 | [🔵 FB](https://www.facebook.com/18379967782234795) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison19.mp4) |
+| 28 | Escape.from.Atlas.High.Security.Prison37 | [🔵 FB](https://www.facebook.com/18013166705982443) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison37.mp4) |

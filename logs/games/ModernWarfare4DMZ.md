@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 16 | **Last Updated:** 2026-12-11 07:03:39 AM IST
+**Total Videos:** 15 | **Last Updated:** 2026-12-11 07:06:02 AM IST
 
 ---
 
@@ -10,10 +10,10 @@
 
 | Metric | Value |
 |---|---|
-| Total Videos | **16** |
-| Posted (FB or IG) | 0 / 16 |
-| FB Posted | 0 / 16 |
-| IG Posted | 0 / 16 |
+| Total Videos | **15** |
+| Posted (FB or IG) | 0 / 15 |
+| FB Posted | 0 / 15 |
+| IG Posted | 0 / 15 |
 | Total FB Views | **0** |
 | Total IG Views | **0** |
 
@@ -31,11 +31,10 @@
 | 6 | ModernWarfare4DMZ_13 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_13.mp4) |
 | 7 | ModernWarfare4DMZ_12 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_12.mp4) |
 | 8 | ModernWarfare4DMZ_10 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_10.mp4) |
-| 9 | ModernWarfare4DMZ_9 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_9.mp4) |
-| 10 | ModernWarfare4DMZ_8 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_8.mp4) |
-| 11 | ModernWarfare4DMZ_7 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_7.mp4) |
-| 12 | ModernWarfare4DMZ_6 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_6.mp4) |
-| 13 | ModernWarfare4DMZ_5 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_5.mp4) |
-| 14 | ModernWarfare4DMZ_4 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_4.mp4) |
-| 15 | ModernWarfare4DMZ_3 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_3.mp4) |
-| 16 | ModernWarfare4DMZ_2 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_2.mp4) |
+| 9 | ModernWarfare4DMZ_8 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_8.mp4) |
+| 10 | ModernWarfare4DMZ_7 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_7.mp4) |
+| 11 | ModernWarfare4DMZ_6 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_6.mp4) |
+| 12 | ModernWarfare4DMZ_5 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_5.mp4) |
+| 13 | ModernWarfare4DMZ_4 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_4.mp4) |
+| 14 | ModernWarfare4DMZ_3 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_3.mp4) |
+| 15 | ModernWarfare4DMZ_2 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_2.mp4) |
