@@ -2,69 +2,61 @@
     {
         "rank": 1,
         "game_name": "CodblackCopsColdwar",
-        "total_views": 8034,
+        "total_views": 8184,
         "uploaded_videos": 30,
-        "avg_views_per_video": 267,
-        "view_share_percentage": 37.91
+        "avg_views_per_video": 272,
+        "view_share_percentage": 58.42
     },
     {
         "rank": 2,
-        "game_name": "CODMW4",
-        "total_views": 7011,
-        "uploaded_videos": 46,
-        "avg_views_per_video": 152,
-        "view_share_percentage": 33.08
+        "game_name": "Battlefield",
+        "total_views": 1995,
+        "uploaded_videos": 2,
+        "avg_views_per_video": 997,
+        "view_share_percentage": 14.24
     },
     {
         "rank": 3,
-        "game_name": "MarvelsSpiderMan2",
-        "total_views": 1965,
-        "uploaded_videos": 56,
-        "avg_views_per_video": 35,
-        "view_share_percentage": 9.27
+        "game_name": "CODMW4",
+        "total_views": 1761,
+        "uploaded_videos": 46,
+        "avg_views_per_video": 38,
+        "view_share_percentage": 12.57
     },
     {
         "rank": 4,
-        "game_name": "ghostandela",
-        "total_views": 1604,
-        "uploaded_videos": 62,
-        "avg_views_per_video": 25,
-        "view_share_percentage": 7.57
+        "game_name": "GTA6",
+        "total_views": 589,
+        "uploaded_videos": 0,
+        "avg_views_per_video": 0,
+        "view_share_percentage": 4.2
     },
     {
         "rank": 5,
         "game_name": "Wolverine",
-        "total_views": 1594,
+        "total_views": 540,
         "uploaded_videos": 52,
-        "avg_views_per_video": 30,
-        "view_share_percentage": 7.52
+        "avg_views_per_video": 10,
+        "view_share_percentage": 3.85
     },
     {
         "rank": 6,
-        "game_name": "GTA6",
-        "total_views": 535,
-        "uploaded_videos": 0,
-        "avg_views_per_video": 0,
-        "view_share_percentage": 2.52
+        "game_name": "MarvelsSpiderMan2",
+        "total_views": 530,
+        "uploaded_videos": 56,
+        "avg_views_per_video": 9,
+        "view_share_percentage": 3.78
     },
     {
         "rank": 7,
-        "game_name": "codBlackops6",
-        "total_views": 288,
-        "uploaded_videos": 11,
-        "avg_views_per_video": 26,
-        "view_share_percentage": 1.36
+        "game_name": "ghostandela",
+        "total_views": 410,
+        "uploaded_videos": 62,
+        "avg_views_per_video": 6,
+        "view_share_percentage": 2.93
     },
     {
         "rank": 8,
-        "game_name": "Battlefield",
-        "total_views": 164,
-        "uploaded_videos": 2,
-        "avg_views_per_video": 82,
-        "view_share_percentage": 0.77
-    },
-    {
-        "rank": 9,
         "game_name": "CallOfDutyMW2",
         "total_views": 0,
         "uploaded_videos": 12,
@@ -72,7 +64,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 10,
+        "rank": 9,
         "game_name": "Callofdutyaw",
         "total_views": 0,
         "uploaded_videos": 17,
@@ -80,10 +72,18 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 11,
+        "rank": 10,
         "game_name": "GearsOfWar",
         "total_views": 0,
         "uploaded_videos": 10,
+        "avg_views_per_video": 0,
+        "view_share_percentage": 0.0
+    },
+    {
+        "rank": 11,
+        "game_name": "ModernWarfare4DMZ",
+        "total_views": 0,
+        "uploaded_videos": 1,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },
@@ -105,6 +105,14 @@
     },
     {
         "rank": 14,
+        "game_name": "codBlackops6",
+        "total_views": 0,
+        "uploaded_videos": 11,
+        "avg_views_per_video": 0,
+        "view_share_percentage": 0.0
+    },
+    {
+        "rank": 15,
         "game_name": "mm2remastered",
         "total_views": 0,
         "uploaded_videos": 14,
@@ -112,7 +120,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 15,
+        "rank": 16,
         "game_name": "sifu",
         "total_views": 0,
         "uploaded_videos": 19,
