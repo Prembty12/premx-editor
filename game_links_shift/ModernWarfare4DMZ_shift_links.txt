@@ -14,3 +14,4 @@ ModernWarfare4DMZ_16 | Link: https://github.com/Prembty12/premx-editor/releases/
 ModernWarfare4DMZ_4 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_4.mp4 | REJECT (OpenRouter): Only walking exploring and map screen no combat
 ModernWarfare4DMZ_12 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_12.mp4 | REJECT (OpenRouter): Black frames and idle death cam dominate
 ModernWarfare4DMZ_8 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_8.mp4 | REJECT (OpenRouter): Only walking exploring and brief damage no combat payoff
+ModernWarfare4DMZ_15 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_15.mp4 | REJECT (OpenRouter): Only map menus and dark slow walking no combat
