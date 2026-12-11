@@ -11,3 +11,4 @@ ModernWarfare4DMZ_10 | Link: https://github.com/Prembty12/premx-editor/releases/
 ModernWarfare4DMZ_7 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_7.mp4 | REJECT (OpenRouter): Only slow wandering and hiding no combat
 ModernWarfare4DMZ_6 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_6.mp4 | REJECT (OpenRouter): Slow looting and walking no combat
 ModernWarfare4DMZ_16 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_16.mp4 | REJECT (OpenRouter): Only menu and operator selection screens no combat
+ModernWarfare4DMZ_4 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_4.mp4 | REJECT (OpenRouter): Only walking exploring and map screen no combat
