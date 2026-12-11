@@ -5,15 +5,15 @@
         "total_views": 8184,
         "uploaded_videos": 30,
         "avg_views_per_video": 272,
-        "view_share_percentage": 58.41
+        "view_share_percentage": 58.4
     },
     {
         "rank": 2,
         "game_name": "Battlefield",
-        "total_views": 1998,
+        "total_views": 1999,
         "uploaded_videos": 2,
         "avg_views_per_video": 999,
-        "view_share_percentage": 14.26
+        "view_share_percentage": 14.27
     },
     {
         "rank": 3,
@@ -83,7 +83,7 @@
         "rank": 11,
         "game_name": "ModernWarfare4DMZ",
         "total_views": 0,
-        "uploaded_videos": 9,
+        "uploaded_videos": 10,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },
