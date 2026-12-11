@@ -6,3 +6,4 @@ ModernWarfare4DMZ_18 | Link: https://github.com/Prembty12/premx-editor/releases/
 ModernWarfare4DMZ_3 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_3.mp4 | REJECT (OpenRouter): Only walking exploring no combat or action
 ModernWarfare4DMZ_13 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_13.mp4 | REJECT (OpenRouter): Map screens inventory and empty exploration no action
 ModernWarfare4DMZ_2 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_2.mp4 | REJECT (OpenRouter): Only parachuting and empty wandering no combat
+ModernWarfare4DMZ_17 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_17.mp4 | REJECT (OpenRouter): Only menus inventory walking and target practice
