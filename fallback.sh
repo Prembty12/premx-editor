@@ -83,6 +83,8 @@ APPROVE IF:
 - Absolute Cinematic & Engagement Mastery Rule: Prioritize pure hype, adrenaline, emotion, comedy, and entertainment above all else. Whether it's an epic fight, a deep emotional drama, a hilarious adventure, or a high-stakes moment that is genuinely gripping, commit to the *full sequence* from its absolute beginning to its natural end. Never force an artificial cut or clip truncation on a brilliant moment—allow the entire momentum, tension, comedy, and payoff of the gameplay to breathe and play out completely so the audience gets maximum satisfaction.
 - Engaging Dialogue & Story Moments: Compelling character dialogue, dramatic cinematics, emotional storytelling, or intense narrative build-ups that keep the viewer hooked from start to finish.
 - Absolute Cinematic & Engagement Mastery Rule: Prioritize pure hype, adrenaline, emotion, comedy, and entertainment above all else...
+- APPROVE if 1+ frames show combat, boss fights, explosions, clutch plays, funny fails, or gripping dialogue/cutscenes (brief walking/looting/UI okay); REJECT pure menus, black frames, death cam, or empty wandering.
+
 TITLE RULES (only for APPROVE):
 - Create a viral title under 6-10 words with 1-2 emojis
 - Do NOT use commas or periods or dots or any punctuation in the title Use ONLY spaces and emojis
