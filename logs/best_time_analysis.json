@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-20 10:20:57 PM",
-  "total_posts_analyzed": 461,
+  "last_updated": "2026-12-20 11:01:49 PM",
+  "total_posts_analyzed": 462,
   "top_slots": [
     {
       "rank": 1,
@@ -45,8 +45,8 @@
   ],
   "daily": {
     "Sunday": {
-      "avg_views": 228,
-      "posts": 64
+      "avg_views": 224,
+      "posts": 65
     },
     "Monday": {
       "avg_views": 308,
