@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 21 | **Last Updated:** 2026-12-20 10:05:50 AM IST
+**Total Videos:** 20 | **Last Updated:** 2026-12-20 02:31:24 PM IST
 
 ---
 
@@ -10,10 +10,10 @@
 
 | Metric | Value |
 |---|---|
-| Total Videos | **21** |
-| Posted (FB or IG) | 0 / 21 |
-| FB Posted | 0 / 21 |
-| IG Posted | 0 / 21 |
+| Total Videos | **20** |
+| Posted (FB or IG) | 0 / 20 |
+| FB Posted | 0 / 20 |
+| IG Posted | 0 / 20 |
 | Total FB Views | **0** |
 | Total IG Views | **0** |
 
@@ -43,4 +43,3 @@
 | 18 | codModernWarfare44 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare44.mp4) |
 | 19 | codModernWarfare43 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare43.mp4) |
 | 20 | codModernWarfare42 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare42.mp4) |
-| 21 | codModernWarfare41 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare41.mp4) |
