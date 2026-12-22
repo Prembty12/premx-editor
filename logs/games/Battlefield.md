@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 4 | **Last Updated:** 2026-12-22 02:18:49 AM IST
+**Total Videos:** 4 | **Last Updated:** 2026-12-22 08:07:42 AM IST
 
 ---
 
@@ -25,5 +25,5 @@
 |---|---|---|---|---|---|---|
 | 1 | Gas War 1 VS 5 Survival 🔥🎯  #videogames #gamingcommunity #gaming #battlefield #gamingreels #reels | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DgErOV9CdKc/) | 30 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-Battlefield/Battlefield2.mp4) |
 | 2 | 1 HP Left In Gas 😳🔥  #videogames #gamingcommunity #gaming #battlefield #gamingreels #reels | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DgDhFUzFJHC/) | 100 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-Battlefield/Battlefield1.mp4) |
-| 3 | Battlefield2 | [🔵 FB](https://www.facebook.com/17917752090281693) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-Battlefield/Battlefield2.mp4) |
-| 4 | Battlefield1 | [🔵 FB](https://www.facebook.com/18090191891304722) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-Battlefield/Battlefield1.mp4) |
+| 3 | Battlefield1 | [🔵 FB](https://www.facebook.com/18090191891304722) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-Battlefield/Battlefield1.mp4) |
+| 4 | Battlefield2 | [🔵 FB](https://www.facebook.com/17917752090281693) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-Battlefield/Battlefield2.mp4) |
