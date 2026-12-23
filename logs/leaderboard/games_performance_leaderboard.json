@@ -5,15 +5,15 @@
         "total_views": 2270,
         "uploaded_videos": 30,
         "avg_views_per_video": 75,
-        "view_share_percentage": 41.86
+        "view_share_percentage": 41.84
     },
     {
         "rank": 2,
         "game_name": "CODMW4",
-        "total_views": 1563,
+        "total_views": 1566,
         "uploaded_videos": 49,
         "avg_views_per_video": 31,
-        "view_share_percentage": 28.82
+        "view_share_percentage": 28.86
     },
     {
         "rank": 3,
@@ -21,7 +21,7 @@
         "total_views": 540,
         "uploaded_videos": 52,
         "avg_views_per_video": 10,
-        "view_share_percentage": 9.96
+        "view_share_percentage": 9.95
     },
     {
         "rank": 4,
@@ -29,7 +29,7 @@
         "total_views": 520,
         "uploaded_videos": 56,
         "avg_views_per_video": 9,
-        "view_share_percentage": 9.59
+        "view_share_percentage": 9.58
     },
     {
         "rank": 5,
@@ -107,7 +107,7 @@
         "rank": 14,
         "game_name": "codModernWarfare4",
         "total_views": 0,
-        "uploaded_videos": 10,
+        "uploaded_videos": 11,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },
