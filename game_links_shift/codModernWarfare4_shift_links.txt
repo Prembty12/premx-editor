@@ -2,3 +2,4 @@ codModernWarfare421 | Link: https://github.com/Prembty12/premx-editor/releases/d
 codModernWarfare417 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare417.mp4 | REJECT (OpenRouter): Player only scoping highway no real combat
 codModernWarfare44 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare44.mp4 | REJECT (OpenRouter): Only motorcycle riding through streets no action
 codModernWarfare43 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare43.mp4 | REJECT (OpenRouter): Cinematic driving cutscene no combat or action
+codModernWarfare413 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare413.mp4 | REJECT (OpenRouter): Boring walking and shooting at vehicles
