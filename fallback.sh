@@ -13,7 +13,7 @@ GRID_PATH="${GRID_PATH:-temp_frames/merged_90_grid_portrait.jpg}"
 SOURCE_DURATION="${SOURCE_DURATION:-60}"
 STYLE_PROMPT="${STYLE_PROMPT:-}"
 
-PRIMARY_MODEL="${OPENROUTER_MODEL:-nvidia/nemotron-3.5-super-vl:free}"
+PRIMARY_MODEL="${OPENROUTER_MODEL:-particle-ai/particle-1:free}"
 FALLBACK_MODEL="openrouter/free"
 DEBUG="${DEBUG:-1}"
 SAVE_DEBUG="${SAVE_DEBUG:-1}"
