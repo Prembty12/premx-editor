@@ -62,7 +62,6 @@ REJECT IF (Strictly reject if content is boring, empty, or lacks engagement):
 - Ambient Lighting Trap: Background fire, burning cars, explosions, or dramatic lighting are visible, but the player is only walking, running, exploring, or idle without active combat or high-retention engagement
 - All frames look identical, frozen, or useless (boring running/traveling without anything happening)
 - Crash screen, error, black frames, or dead/idle moments dominate
-- Absolutely NO exciting, thrilling, or high-retention engaging moment
 - Zero Pacing & Stagnant Motion: The camera pans aimlessly or the player wanders without objective, lacking any momentum or excitement across consecutive shots.
 - Fake Tension Illusion: The scene attempts to look dramatic through weather effects, fog, or audio cues, but zero meaningful player interaction, combat, or objective progression occurs.
 - Static Standstill: Multiple frames capture the player standing completely still or repeating the exact same idle animation without advancing gameplay.
@@ -72,11 +71,6 @@ REJECT IF (Strictly reject if content is boring, empty, or lacks engagement):
 - Filler Transitions: Unnecessary map transitions, lengthy animations, or character respawns that add no entertainment value and kill audience retention.
 - Empty World Wandering: The player is just roaming around empty terrain, corridors, or environments with zero enemies, objectives, or items of interest.
 - Clueless Aimless Movement: The player runs in circles, hits walls, or backtracks repeatedly without understanding where to go or what to do.
-- Bland Visual Monotony: The entire sequence suffers from a single flat color palette, unchanging scenery, and zero dynamic camera movement or action cues.
-- Artificial Excitement Fake-Out: The scene plays loud audio or dramatic music, but visually nothing of consequence or danger is actually happening on screen.
-- Punishingly Slow Progression: The video drags on with slow-paced navigation, prolonged stealth walking, or waiting mechanics that instantly kill audience retention.
-- Zero Defensive Reactions: The player character absorbs enemy fire or hazards passively without dodging, returning fire, or showing any tactical evasion.
-- Anti-Climactic Drift: A potential combat encounter starts but immediately Fizzles out as the player runs away or enemies despawn without any payoff.
 
 APPROVE IF:
 - Real gameplay has a clear, powerful \"Engaging Highlight Window\" (combat, intense fights, epic boss battles, explosions, emotional cutscenes, hilarious fails, or high-stakes clutch moments).
