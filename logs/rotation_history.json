@@ -18,12 +18,12 @@
         "mm2remastered",
         "sifu"
     ],
-    "current_index": 12,
-    "current_game": "codModernWarfare4",
-    "next_game": "ghostandela",
-    "next_game_position": 14,
-    "last_updated": "2026-12-23 12:16:03 AM",
-    "total_runs": 461,
+    "current_index": 0,
+    "current_game": "CODMW4",
+    "next_game": "CallOfDutyMW2",
+    "next_game_position": 2,
+    "last_updated": "2026-12-23 09:57:41 AM",
+    "total_runs": 462,
     "rotation_log": [
         {
             "run": 1,
@@ -2329,31 +2329,36 @@
             "run": 461,
             "game": "codModernWarfare4",
             "timestamp": "2026-12-23 12:16:03 AM"
+        },
+        {
+            "run": 462,
+            "game": "CODMW4",
+            "timestamp": "2026-12-23 09:57:41 AM"
         }
     ],
     "all_games": [
         {
             "position": 1,
             "game": "CODMW4",
-            "uploaded": 47,
-            "last_run": 460,
-            "next_turn_in": 4,
-            "status": "waiting"
+            "uploaded": 48,
+            "last_run": 462,
+            "next_turn_in": 0,
+            "status": "current"
         },
         {
             "position": 2,
             "game": "CallOfDutyMW2",
             "uploaded": 12,
             "last_run": 225,
-            "next_turn_in": 5,
-            "status": "waiting"
+            "next_turn_in": 1,
+            "status": "next_up"
         },
         {
             "position": 3,
             "game": "Callofdutyaw",
             "uploaded": 17,
             "last_run": 212,
-            "next_turn_in": 6,
+            "next_turn_in": 2,
             "status": "waiting"
         },
         {
@@ -2361,7 +2366,7 @@
             "game": "CodblackCopsColdwar",
             "uploaded": 30,
             "last_run": 432,
-            "next_turn_in": 7,
+            "next_turn_in": 3,
             "status": "waiting"
         },
         {
@@ -2369,7 +2374,7 @@
             "game": "GTA6",
             "uploaded": 0,
             "last_run": 0,
-            "next_turn_in": 8,
+            "next_turn_in": 4,
             "status": "waiting"
         },
         {
@@ -2377,7 +2382,7 @@
             "game": "GearsOfWar",
             "uploaded": 10,
             "last_run": 196,
-            "next_turn_in": 9,
+            "next_turn_in": 5,
             "status": "waiting"
         },
         {
@@ -2385,7 +2390,7 @@
             "game": "MarvelsSpiderMan2",
             "uploaded": 56,
             "last_run": 383,
-            "next_turn_in": 10,
+            "next_turn_in": 6,
             "status": "waiting"
         },
         {
@@ -2393,7 +2398,7 @@
             "game": "ModernWarfare4DMZ",
             "uploaded": 17,
             "last_run": 451,
-            "next_turn_in": 11,
+            "next_turn_in": 7,
             "status": "waiting"
         },
         {
@@ -2401,7 +2406,7 @@
             "game": "Russian_secret_missions",
             "uploaded": 26,
             "last_run": 263,
-            "next_turn_in": 12,
+            "next_turn_in": 8,
             "status": "waiting"
         },
         {
@@ -2409,7 +2414,7 @@
             "game": "VietnamCavePrison",
             "uploaded": 16,
             "last_run": 207,
-            "next_turn_in": 13,
+            "next_turn_in": 9,
             "status": "waiting"
         },
         {
@@ -2417,7 +2422,7 @@
             "game": "Wolverine",
             "uploaded": 52,
             "last_run": 393,
-            "next_turn_in": 14,
+            "next_turn_in": 10,
             "status": "waiting"
         },
         {
@@ -2425,7 +2430,7 @@
             "game": "codBlackops6",
             "uploaded": 11,
             "last_run": 156,
-            "next_turn_in": 15,
+            "next_turn_in": 11,
             "status": "waiting"
         },
         {
@@ -2433,23 +2438,23 @@
             "game": "codModernWarfare4",
             "uploaded": 9,
             "last_run": 461,
-            "next_turn_in": 0,
-            "status": "current"
+            "next_turn_in": 12,
+            "status": "waiting"
         },
         {
             "position": 14,
             "game": "ghostandela",
             "uploaded": 62,
             "last_run": 400,
-            "next_turn_in": 1,
-            "status": "next_up"
+            "next_turn_in": 13,
+            "status": "waiting"
         },
         {
             "position": 15,
             "game": "mm2remastered",
             "uploaded": 14,
             "last_run": 192,
-            "next_turn_in": 2,
+            "next_turn_in": 14,
             "status": "waiting"
         },
         {
@@ -2457,7 +2462,7 @@
             "game": "sifu",
             "uploaded": 19,
             "last_run": 230,
-            "next_turn_in": 3,
+            "next_turn_in": 15,
             "status": "waiting"
         }
     ]
