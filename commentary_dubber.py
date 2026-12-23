@@ -783,8 +783,8 @@ def classify_slots_combined(video_path, slots, srt_content):
                     "grenade","boom","jump","dodge","cover","reload",
                     "go","move","watch","left","right","down","up","quick",
                     "destroy","target","lock","bang","drop","danger",
-                    "whoa","oh","yeah","nice","sick","cook","big","fast"}
-    KILL_WORDS = {"kill","killed","die","died","dead","hit","headshot","shot","destroyed","deleted","bodied","clapped","cooked","one tap","one shot","eliminated","frag","boom","explode","blast"}
+                    "whoa","oh","yeah","nice","sick","fuck","big","fast"}
+    KILL_WORDS = {"kill","killed","die","died","dead","hit","headshot","shot","destroyed","deleted","bodied","clapped","fuck","one tap","one shot","eliminated","frag","boom","explode","blast"}
     DIALOG_WORDS = {"you","me","we","what","why","how","hey","listen",
                     "wait","okay","yeah","know","think","feel","want",
                     "need","can","will"}
@@ -1063,7 +1063,7 @@ You shout, laugh, hype, roast. Pure energy. Zero boring lines.
 - ⚠️ USE THE SLOT TIME (yellow label) — NOT the frame time
 
 **HOW TO TALK — NATURAL CASUAL ENGLISH:**
-- Contractions, Slang ("bruh", "yo", "cooked"). Short sentences.
+- Contractions, Slang ("bruh", "yo", "bitch", "fuckyou", "Dammat", "fuck"). Short sentences.
 - Start with reactions: "YO!", "BRO!", "WAIT!".
 
 **REACTION PATTERNS:**
@@ -1084,8 +1084,8 @@ You shout, laugh, hype, roast. Pure energy. Zero boring lines.
 - CALM → chill, relaxed, NO hype
 
 **PACING:**
-- "action" → 3-5 words, CAPS
-- "calm" → 5-7 words, chill
+- "action" → 3-4 words, CAPS
+- "calm" → 5-6 words, chill
 
 **STORY CONTEXT:**
 {srt_content[:2500]}
@@ -1173,16 +1173,16 @@ Return ONLY valid JSON:
             print("\n🔄 ALL MODELS FAILED! Restarting from Nvidia Model 1...\n")
             time.sleep(3)
 
-        print(f"🤖 [MODEL TRY 1] nvidia/nemotron-3.5-super-vl:free")
+        print(f"🤖 [MODEL TRY 1] particle-ai/particle-1:free")
         first_attempts = [OPENROUTER_KEYS[0], OPENROUTER_KEYS[1]] if len(OPENROUTER_KEYS) >= 2 else [OPENROUTER_KEYS[0]] * 2 if len(OPENROUTER_KEYS) == 1 else []
         
         for attempt, key in enumerate(first_attempts, start=1):
             if segments: break
             if attempt > 1: time.sleep(2)
             print(f"   🔑 Attempt {attempt}/{len(first_attempts)}...", end=" ")
-            segs, actual, err = _try_call("nvidia/nemotron-3.5-super-vl:free", key)
+            segs, actual, err = _try_call("particle-ai/particle-1:free", key)
             if segs:
-                segments, winning_model, winning_route = segs, "nvidia/nemotron-3.5-super-vl:free", actual
+                segments, winning_model, winning_route = segs, "particle-ai/particle-1:free", actual
                 print(f"✅ SUCCESS! (Actual: {actual})")
             elif err == "not_found":
                 print("❌ Model Not Found — skipping")
