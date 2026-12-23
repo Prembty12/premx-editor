@@ -88,21 +88,20 @@ TITLE RULES (only for APPROVE):
 
 1. SPECIFIC - real thing not vague. Example Knife vs Sniper or Diamond or Car or Boss
 2. SUSPENSE - curiosity with dots. Example He Was Hiding... Then This
-3. HYPE - strong verb. Example cooked or wrecked or clutched or survived or escaped
+3. HYPE - strong verb
 4. NUMBER - numbers attract clicks. Example 1 HP or 4 Enemies or 100 Days or 3 Laps or 5 Tries
 5. EMOTION - tension or surprise or shock. Example Last Bullet or Betrayal or Crash or Near Miss
 
 EVERY title MUST include at least 3 of these 5 things.
 
 GOOD TITLE EXAMPLES:
-- 1 HP 4 Enemies Left 🔥🎯
+- 1 HP 4 Enemies Left 🔥
 - Knife vs Sniper He Won 🔪🎯
 - Last Bullet Saved His Team 🔫🔥
-- Tank Walked Into 5 Players 💥😳
-- Bro Cooked The Whole Lobby 🍳🔥
+- Tank Walked Into 5 Players 😳
 - He Was Hiding Then This 👀💥
 - Sniper Missed Big Mistake 🎯😂
-- Boss Fight 1 HP Left 🔥😳
+- Boss Fight 1 HP Left 🔥
 
 BANNED TITLE STYLES:
 - Sniper Headshot
