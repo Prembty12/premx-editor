@@ -1,1 +1,2 @@
 codModernWarfare421 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare421.mp4 | REJECT (OpenRouter): Only cinematic dialogue no gameplay action
+codModernWarfare417 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare417.mp4 | REJECT (OpenRouter): Player only scoping highway no real combat
