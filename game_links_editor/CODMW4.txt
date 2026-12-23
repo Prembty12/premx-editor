@@ -13,5 +13,4 @@ codModernWarfare45 -> https://github.com/Prembty12/premx-editor/releases/downloa
 
 codModernWarfare47 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare47.mp4
 
-codModernWarfare49 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare49.mp4
 
