@@ -1,6 +1,6 @@
 # 🚀 GAMING AGENT COMMAND & ANALYTICS DASHBOARD
 
-> **Last Updated:** 2026-12-23 09:59:58 AM IST | **Status:** All Systems Active & Synchronized
+> **Last Updated:** 2026-12-23 10:02:23 AM IST | **Status:** All Systems Active & Synchronized
 
 --- 
 
@@ -9,7 +9,7 @@
 | Rank | Game Name | Total Videos | Total Views | Avg Views / Video | Performance Tier |
 | :---: | :--- | :---: | :---: | :---: | :---: |
 | 🥇 | **CodblackCopsColdwar** | 30 | 2,270 | 75 | 📈 Stable |
-| 🥈 | **CODMW4** | 48 | 1,563 | 32 | 📈 Stable |
+| 🥈 | **CODMW4** | 49 | 1,563 | 31 | 📈 Stable |
 | 🥉 | **Wolverine** | 52 | 540 | 10 | 📈 Stable |
 | 4️⃣ | **MarvelsSpiderMan2** | 56 | 520 | 9 | 📈 Stable |
 | 5️⃣ | **ghostandela** | 62 | 410 | 6 | 📈 Stable |
@@ -41,20 +41,20 @@
 | **MarvelsSpiderMan2** | 2026-11-04 01:00 AM | Spider Man Wrecked 4 Enemies 🔥⚡  #videogames #gamingcommunity #gaming #marvelssp | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/De2QhS9k0E1/) | 20 | ✅ 45 / 45 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.95/MarvelsSpiderMan230.mp4) | **[📜 View 45](logs/games/MarvelsSpiderMan2.md)** |
 | **Russian_secret_missions** | 2026-10-21 09:01 AM | Red Eye Soldier Survival 1 HP 🚀🔥  #videogames #gamingcommunity #gaming #russian_ | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DevcmWKjL0Y/) | 0 | ✅ 20 / 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.83/Russian_secret_missions15.mp4) | **[📜 View 20](logs/games/Russian_secret_missions.md)** |
 | **CallOfDutyMW2** | — | The.Most.Unexpected.Play8 | [🔵 FB](https://www.facebook.com/17916697872460249) | 0 | ⏳ Pending | _0_ | ✅ 6 / 6 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.61/The.Most.Unexpected.Play8.mp4) | **[📜 View 6](logs/games/CallOfDutyMW2.md)** |
-| **Callofdutyaw** | — | Escape.from.Atlas.High.Security.Prison26 | [🔵 FB](https://www.facebook.com/17882052465685094) | 0 | ⏳ Pending | _0_ | **11** / 28 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison26.mp4) | **[📜 View 28](logs/games/Callofdutyaw.md)** |
+| **Callofdutyaw** | — | Escape.from.Atlas.High.Security.Prison10 | [🔵 FB](https://www.facebook.com/17942736384317083) | 0 | ⏳ Pending | _0_ | **11** / 28 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.87/Escape.from.Atlas.High.Security.Prison10.mp4) | **[📜 View 28](logs/games/Callofdutyaw.md)** |
 | **GearsOfWar** | — | GearsOfWar12 | [🔵 FB](https://www.facebook.com/17950968966297160) | 0 | ⏳ Pending | _0_ | ✅ 6 / 6 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.109/GearsOfWar12.mp4) | **[📜 View 6](logs/games/GearsOfWar.md)** |
 | **ModernWarfare4DMZ** | — | _Not Posted Yet_ | ⏳ Pending | _0_ | ⏳ Pending | _0_ | _N/A_ | _N/A_ | — |
-| **VietnamCavePrison** | — | VietnamCavePrison5 | [🔵 FB](https://www.facebook.com/18099295997318109) | 0 | ⏳ Pending | _0_ | **5** / 21 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.96/VietnamCavePrison5.mp4) | **[📜 View 21](logs/games/VietnamCavePrison.md)** |
-| **codBlackops6** | — | codBlackops62 | [🔵 FB](https://www.facebook.com/17883753093617718) | 0 | ⏳ Pending | _0_ | **15** / 26 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.88/codBlackops62.mp4) | **[📜 View 26](logs/games/codBlackops6.md)** |
-| **codModernWarfare4** | — | codModernWarfare421 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | **10** / 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare421.mp4) | **[📜 View 20](logs/games/codModernWarfare4.md)** |
+| **VietnamCavePrison** | — | VietnamCavePrison16 | [🔵 FB](https://www.facebook.com/18375989677230198) | 0 | ⏳ Pending | _0_ | **5** / 21 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.96/VietnamCavePrison16.mp4) | **[📜 View 21](logs/games/VietnamCavePrison.md)** |
+| **codBlackops6** | — | codBlackops620 | [🔵 FB](https://www.facebook.com/17944853328331166) | 0 | ⏳ Pending | _0_ | **15** / 26 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.88/codBlackops620.mp4) | **[📜 View 26](logs/games/codBlackops6.md)** |
+| **codModernWarfare4** | — | codModernWarfare420 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | **9** / 19 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare420.mp4) | **[📜 View 19](logs/games/codModernWarfare4.md)** |
 | **mm2remastered** | — | mm2remastered 19 | [🔵 FB](https://www.facebook.com/18340518010268231) | 0 | ⏳ Pending | _0_ | ✅ 12 / 12 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.92/mm2remastered_19.mp4) | **[📜 View 12](logs/games/mm2remastered.md)** |
-| **sifu** | — | sifu10 | [🔵 FB](https://www.facebook.com/18079585196705519) | 0 | ⏳ Pending | _0_ | ✅ 16 / 16 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.97/sifu10.mp4) | **[📜 View 16](logs/games/sifu.md)** |
+| **sifu** | — | sifu18 | [🔵 FB](https://www.facebook.com/17916710871245907) | 0 | ⏳ Pending | _0_ | ✅ 16 / 16 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.97/sifu18.mp4) | **[📜 View 16](logs/games/sifu.md)** |
 
 --- 
 
 ## 📈 Trending Games (Last 7 Days)
 
-> Auto-detected based on views performance | Last Updated: 2026-12-23 09:59:58 AM
+> Auto-detected based on views performance | Last Updated: 2026-12-23 10:02:23 AM
 
 | Rank | Game Name | Views (7d) | Avg / Video | Trend | FB Post | Source |
 |:---:|---|---|---|---|---|---|
@@ -68,7 +68,7 @@
 
 ## 🎯 Best Time to Post (IST)
 
-> Analysis from 469 posts | Last Updated: 2026-12-23 09:59:58 AM
+> Analysis from 470 posts | Last Updated: 2026-12-23 10:02:23 AM
 
 | Rank | Time (IST) | Posts | Avg Views | Recommendation |
 |:---:|---|:---:|:---:|---|
@@ -88,7 +88,7 @@
 |---|---|---|
 | Monday | 63 | 303 |
 | Tuesday | 90 | 247 |
-| Wednesday | 85 | 265 |
+| Wednesday | 86 | 262 |
 | Thursday | 52 | 258 |
 | Friday | 60 | 229 |
 | Saturday | 53 | 250 |
@@ -98,7 +98,7 @@
 
 ## 🤖 Auto-Reply Log (v6 Timeout-Safe)
 
-> Auto-Comment Status: ✅ **ACTIVE** | Last Updated: 2026-12-23 09:59:58 AM | Total Replies: 32 | Skipped: 0
+> Auto-Comment Status: ✅ **ACTIVE** | Last Updated: 2026-12-23 10:02:23 AM | Total Replies: 32 | Skipped: 0
 
 ### 📊 Stats
 
@@ -152,7 +152,7 @@
 - **🎮 GearsOfWar** — [📜 View All 6 Videos](logs/games/GearsOfWar.md)
 - **🎮 VietnamCavePrison** — [📜 View All 21 Videos](logs/games/VietnamCavePrison.md)
 - **🎮 codBlackops6** — [📜 View All 26 Videos](logs/games/codBlackops6.md)
-- **🎮 codModernWarfare4** — [📜 View All 20 Videos](logs/games/codModernWarfare4.md)
+- **🎮 codModernWarfare4** — [📜 View All 19 Videos](logs/games/codModernWarfare4.md)
 - **🎮 mm2remastered** — [📜 View All 12 Videos](logs/games/mm2remastered.md)
 - **🎮 sifu** — [📜 View All 16 Videos](logs/games/sifu.md)
 
@@ -160,35 +160,35 @@
 
 ## 🔄 Game Rotation Queue
 
-**📊 Total Games:** 16 | **🎯 Current:** `codModernWarfare4` | **⏭️ Next Game:** `ghostandela` (Position #14) | **🔢 Total Runs:** 463
+**📊 Total Games:** 16 | **🎯 Current:** `CODMW4` | **⏭️ Next Game:** `CallOfDutyMW2` (Position #2) | **🔢 Total Runs:** 464
 
-**Last Updated:** 2026-12-23 09:59:58 AM IST
+**Last Updated:** 2026-12-23 10:02:23 AM IST
 
 | # | Game Name | Uploaded | Last Run # | Next Turn In | Status |
 |:---:|---|:---:|:---:|:---:|:---:|
-| 1 | **CODMW4** | 48 | 462 | 4 | ⏳ Wait 4 |
-| 2 | **CallOfDutyMW2** | 12 | 225 | 5 | ⏳ Wait 5 |
-| 3 | **Callofdutyaw** | 17 | 212 | 6 | ⏳ Wait 6 |
-| 4 | **CodblackCopsColdwar** | 30 | 432 | 7 | ⏳ Wait 7 |
-| 5 | **GTA6** | 0 | — | 8 | ⏳ Wait 8 |
-| 6 | **GearsOfWar** | 10 | 196 | 9 | ⏳ Wait 9 |
-| 7 | **MarvelsSpiderMan2** | 56 | 383 | 10 | ⏳ Wait 10 |
-| 8 | **ModernWarfare4DMZ** | 17 | 451 | 11 | ⏳ Wait 11 |
-| 9 | **Russian_secret_missions** | 26 | 263 | 12 | ⏳ Wait 12 |
-| 10 | **VietnamCavePrison** | 16 | 207 | 13 | ⏳ Wait 13 |
-| 11 | **Wolverine** | 52 | 393 | 14 | ⏳ Wait 14 |
-| 12 | **codBlackops6** | 11 | 156 | 15 | ⏳ Wait 15 |
-| 13 | **codModernWarfare4** | 10 | 463 | 0 | 🎯 **CURRENT** |
-| 14 | **ghostandela** | 62 | 400 | 1 | ⏭️ **NEXT UP** |
-| 15 | **mm2remastered** | 14 | 192 | 2 | ⏳ Wait 2 |
-| 16 | **sifu** | 19 | 230 | 3 | ⏳ Wait 3 |
+| 1 | **CODMW4** | 49 | 464 | 0 | 🎯 **CURRENT** |
+| 2 | **CallOfDutyMW2** | 12 | 225 | 1 | ⏭️ **NEXT UP** |
+| 3 | **Callofdutyaw** | 17 | 212 | 2 | ⏳ Wait 2 |
+| 4 | **CodblackCopsColdwar** | 30 | 432 | 3 | ⏳ Wait 3 |
+| 5 | **GTA6** | 0 | — | 4 | ⏳ Wait 4 |
+| 6 | **GearsOfWar** | 10 | 196 | 5 | ⏳ Wait 5 |
+| 7 | **MarvelsSpiderMan2** | 56 | 383 | 6 | ⏳ Wait 6 |
+| 8 | **ModernWarfare4DMZ** | 17 | 451 | 7 | ⏳ Wait 7 |
+| 9 | **Russian_secret_missions** | 26 | 263 | 8 | ⏳ Wait 8 |
+| 10 | **VietnamCavePrison** | 16 | 207 | 9 | ⏳ Wait 9 |
+| 11 | **Wolverine** | 52 | 393 | 10 | ⏳ Wait 10 |
+| 12 | **codBlackops6** | 11 | 156 | 11 | ⏳ Wait 11 |
+| 13 | **codModernWarfare4** | 10 | 463 | 12 | ⏳ Wait 12 |
+| 14 | **ghostandela** | 62 | 400 | 13 | ⏳ Wait 13 |
+| 15 | **mm2remastered** | 14 | 192 | 14 | ⏳ Wait 14 |
+| 16 | **sifu** | 19 | 230 | 15 | ⏳ Wait 15 |
 
 ### 📜 Recent Runs (Last 5)
 
 | Run # | Game | Timestamp (IST) |
 |:---:|---|---|
+| 464 | CODMW4 | 2026-12-23 10:02:23 AM |
 | 463 | codModernWarfare4 | 2026-12-23 09:59:58 AM |
 | 462 | CODMW4 | 2026-12-23 09:57:41 AM |
 | 461 | codModernWarfare4 | 2026-12-23 12:16:03 AM |
 | 460 | CODMW4 | 2026-12-22 11:07:18 AM |
-| 459 | codModernWarfare4 | 2026-12-22 08:07:42 AM |
