@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 42 | **Last Updated:** 2026-12-23 11:13:50 AM IST
+**Total Videos:** 41 | **Last Updated:** 2026-12-23 11:15:46 AM IST
 
 ---
 
@@ -10,11 +10,11 @@
 
 | Metric | Value |
 |---|---|
-| Total Videos | **42** |
-| Posted (FB or IG) | 30 / 42 |
-| FB Posted | 8 / 42 |
-| IG Posted | 24 / 42 |
-| Total FB Views | **343** |
+| Total Videos | **41** |
+| Posted (FB or IG) | 30 / 41 |
+| FB Posted | 8 / 41 |
+| IG Posted | 24 / 41 |
+| Total FB Views | **358** |
 | Total IG Views | **1,300** |
 
 ---
@@ -23,8 +23,8 @@
 
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
-| 1 | 1 Shot Truck Explosion Wrecked 🔥💥  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1631126545367793/) | 48 | [🟣 IG](https://www.instagram.com/reel/DhR35rMhtca/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW44.mp4) |
-| 2 | Another round of this game 🎮  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/974267488953695/) | 295 | [🟣 IG](https://www.instagram.com/reel/DhPdtOHtJob/) | 490 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW410.mp4) |
+| 1 | 1 Shot Truck Explosion Wrecked 🔥💥  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1631126545367793/) | 62 | [🟣 IG](https://www.instagram.com/reel/DhR35rMhtca/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW44.mp4) |
+| 2 | Another round of this game 🎮  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/974267488953695/) | 296 | [🟣 IG](https://www.instagram.com/reel/DhPdtOHtJob/) | 490 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW410.mp4) |
 | 3 | Tank Fights 3 Giant Statues In Snow 💥❄️  #videogames #gamingcommunity #gaming #codmw4 #gamingreels # | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DfkpzmPAMtY/) | 0 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW45.mp4) |
 | 4 | 4 Enemies Ambush In Palace Dominated 🔥🎯  #videogames #gamingcommunity #gaming #codmw4 #gamingreels # | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DfiWtzGkXxN/) | 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW49.mp4) |
 | 5 | 1 Turret Wrecks Snowy Palace 🎯🔥  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DffUeQ_HAjZ/) | 150 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW46.mp4) |
@@ -50,18 +50,17 @@
 | 25 | CODMW410 | [🔵 FB](https://www.facebook.com/18107086313460537) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW410.mp4) |
 | 26 | CODMW44 | [🔵 FB](https://www.facebook.com/18199338982390706) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW44.mp4) |
 | 27 | CODMW48 | [🔵 FB](https://www.facebook.com/18115599649844146) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW48.mp4) |
-| 28 | CODMW49 | [🔵 FB](https://www.facebook.com/17936313201142469) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW49.mp4) |
-| 29 | CODMW46 | [🔵 FB](https://www.facebook.com/17996648520028237) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW46.mp4) |
-| 30 | CODMW45 | [🔵 FB](https://www.facebook.com/17928267285224073) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW45.mp4) |
-| 31 | Video_12 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare49.mp4) |
-| 32 | Video_11 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare47.mp4) |
-| 33 | Video_10 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare45.mp4) |
-| 34 | Video_9 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare44.mp4) |
-| 35 | Video_8 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare421.mp4) |
-| 36 | Video_7 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare42.mp4) |
-| 37 | Video_6 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare419.mp4) |
-| 38 | Video_5 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare418.mp4) |
-| 39 | Video_4 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare417.mp4) |
-| 40 | Video_3 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare416.mp4) |
-| 41 | Video_2 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare415.mp4) |
-| 42 | Video_1 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare413.mp4) |
+| 28 | CODMW46 | [🔵 FB](https://www.facebook.com/17996648520028237) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW46.mp4) |
+| 29 | CODMW45 | [🔵 FB](https://www.facebook.com/17928267285224073) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW45.mp4) |
+| 30 | CODMW49 | [🔵 FB](https://www.facebook.com/17936313201142469) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW49.mp4) |
+| 31 | Video_11 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare49.mp4) |
+| 32 | Video_10 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare47.mp4) |
+| 33 | Video_9 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare45.mp4) |
+| 34 | Video_8 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare44.mp4) |
+| 35 | Video_7 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare421.mp4) |
+| 36 | Video_6 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare42.mp4) |
+| 37 | Video_5 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare419.mp4) |
+| 38 | Video_4 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare418.mp4) |
+| 39 | Video_3 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare417.mp4) |
+| 40 | Video_2 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare416.mp4) |
+| 41 | Video_1 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare413.mp4) |
