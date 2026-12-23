@@ -53,7 +53,7 @@ jobs:
           IG_ID: ${{ secrets.IG_ID }}
           FB_C_USER: ${{ secrets.FB_C_USER }}
           FB_XS: ${{ secrets.FB_XS }}
-          POST_MODE: '1'
+          POST_MODE: '2'
 
           # ── GitHub
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -75,7 +75,7 @@ jobs:
           VOICE_ID: ${{ secrets.VOICE_ID }}
 
           # ── 🎚️ MASTER SWITCHES (true / false)
-          COMMENTARY_ENABLED: 'false'       # 🎙️ AI commentary dub ON/OFF
+          COMMENTARY_ENABLED: 'true'       # 🎙️ AI commentary dub ON/OFF
           AUTO_COMMENT: 'true'             # 🤖 Auto-reply ON/OFF
           DEBUG: '1'                       # 🐛 Verbose logs
 
