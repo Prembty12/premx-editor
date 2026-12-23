@@ -14,3 +14,4 @@ CODMW416 | Link: https://github.com/Prembty12/premx-editor/releases/download/v1.
 codModernWarfare46 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare46.mp4 | REJECT (OpenRouter): Only walking in parking garage no combat
 codModernWarfare414 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare414.mp4 | REJECT (OpenRouter): Mostly walking and exploring with no real combat
 codModernWarfare413 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare413.mp4 | REJECT (OpenRouter): Boring walking and shooting empty streets
+codModernWarfare43 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare43.mp4 | REJECT (OpenRouter): Only cutscene dialogue and driving no action
