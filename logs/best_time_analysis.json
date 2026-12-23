@@ -1,37 +1,37 @@
 {
-  "last_updated": "2026-12-23 11:49:01 AM",
-  "total_posts_analyzed": 481,
+  "last_updated": "2026-12-24 12:10:14 AM",
+  "total_posts_analyzed": 482,
   "top_slots": [
     {
       "rank": 1,
       "icon": "\ud83e\udd47",
-      "time_slot": "11:00 - 12:00",
-      "posts": 23,
-      "avg_views": 392,
+      "time_slot": "03:00 - 04:00",
+      "posts": 10,
+      "avg_views": 389,
       "recommendation": "BEST"
     },
     {
       "rank": 2,
       "icon": "\ud83e\udd48",
-      "time_slot": "03:00 - 04:00",
-      "posts": 10,
-      "avg_views": 389,
+      "time_slot": "05:00 - 06:00",
+      "posts": 2,
+      "avg_views": 388,
       "recommendation": "Great"
     },
     {
       "rank": 3,
       "icon": "\ud83e\udd49",
-      "time_slot": "05:00 - 06:00",
-      "posts": 2,
-      "avg_views": 388,
+      "time_slot": "21:00 - 22:00",
+      "posts": 22,
+      "avg_views": 379,
       "recommendation": "Good"
     },
     {
       "rank": 4,
       "icon": "4",
-      "time_slot": "21:00 - 22:00",
-      "posts": 22,
-      "avg_views": 379,
+      "time_slot": "11:00 - 12:00",
+      "posts": 24,
+      "avg_views": 375,
       "recommendation": "Average"
     },
     {
@@ -57,8 +57,8 @@
       "posts": 90
     },
     "Wednesday": {
-      "avg_views": 265,
-      "posts": 97
+      "avg_views": 263,
+      "posts": 98
     },
     "Saturday": {
       "avg_views": 250,
@@ -76,9 +76,9 @@
   "today_suggestion": {
     "rank": 1,
     "icon": "\ud83e\udd47",
-    "time_slot": "11:00 - 12:00",
-    "posts": 23,
-    "avg_views": 392,
+    "time_slot": "03:00 - 04:00",
+    "posts": 10,
+    "avg_views": 389,
     "recommendation": "BEST"
   }
 }
