@@ -59,22 +59,17 @@ YOUR TASK: Decide APPROVE or REJECT for this video.
 
 REJECT IF (Strictly reject if content is boring, empty, or lacks engagement):
 - Grid shows ONLY menus, map screens, inventory checking, shopping, upgrade screens, or loading screens
-- Ambient Lighting Trap: Background fire, burning cars, explosions, or dramatic lighting are visible, but the player is only walking, running, exploring, or idle without active combat or high-retention engagement
-- All frames look identical, frozen, or useless (boring running/traveling without anything happening)
+- Ambient Lighting Trap: Static fire or lighting with zero movement, no chase/evasion, no enemies, and no combat/impacts
+- All frames look identical, frozen, or static with zero traffic movement, zero gunfire/impacts, and zero camera/position change
 - Crash screen, error, black frames, or dead/idle moments dominate
-- Absolutely NO exciting, thrilling, or high-retention engaging moment
-- Zero Pacing & Stagnant Motion: The camera pans aimlessly or the player wanders without objective, lacking any momentum or excitement across consecutive shots.
-- Fake Tension Illusion: The scene attempts to look dramatic through weather effects, fog, or audio cues, but zero meaningful player interaction, combat, or objective progression occurs.
+- Zero Pacing & Stagnant Motion: The camera pans aimlessly or the player wanders without objective, lacking any momentum or excitement across consecutive shots
 - Static Standstill: Multiple frames capture the player standing completely still or repeating the exact same idle animation without advancing gameplay.
 - Filler Content: The segment represents transitional downtime, empty corridor running, or repetitive travel that fails to hook the audience within the first few seconds.
-- Unresponsive Gameplay Loop: The player character is caught in loops of repetitive actions, minor item farming, or unengaging exploration without facing any real threats or obstacles.
 - Zero Stakes and Consequences: The gameplay sequence shows no risk of failure, low health pressure, or urgent time limits, leaving the audience completely detached from the outcome.
 - Filler Transitions: Unnecessary map transitions, lengthy animations, or character respawns that add no entertainment value and kill audience retention.
-- Empty World Wandering: The player is just roaming around empty terrain, corridors, or environments with zero enemies, objectives, or items of interest.
 - Clueless Aimless Movement: The player runs in circles, hits walls, or backtracks repeatedly without understanding where to go or what to do.
 - Bland Visual Monotony: The entire sequence suffers from a single flat color palette, unchanging scenery, and zero dynamic camera movement or action cues.
 - Artificial Excitement Fake-Out: The scene plays loud audio or dramatic music, but visually nothing of consequence or danger is actually happening on screen.
-- Punishingly Slow Progression: The video drags on with slow-paced navigation, prolonged stealth walking, or waiting mechanics that instantly kill audience retention.
 - Zero Defensive Reactions: The player character absorbs enemy fire or hazards passively without dodging, returning fire, or showing any tactical evasion.
 - Anti-Climactic Drift: A potential combat encounter starts but immediately Fizzles out as the player runs away or enemies despawn without any payoff.
 
@@ -83,6 +78,7 @@ APPROVE IF:
 - Absolute Cinematic & Engagement Mastery Rule: Prioritize pure hype, adrenaline, emotion, comedy, and entertainment above all else. Whether it's an epic fight, a deep emotional drama, a hilarious adventure, or a high-stakes moment that is genuinely gripping, commit to the *full sequence* from its absolute beginning to its natural end. Never force an artificial cut or clip truncation on a brilliant moment—allow the entire momentum, tension, comedy, and payoff of the gameplay to breathe and play out completely so the audience gets maximum satisfaction.
 - Engaging Dialogue & Story Moments: Compelling character dialogue, dramatic cinematics, emotional storytelling, or intense narrative build-ups that keep the viewer hooked from start to finish.
 - Absolute Cinematic & Engagement Mastery Rule: Prioritize pure hype, adrenaline, emotion, comedy, and entertainment above all else...
+- High-Speed Vehicle Chase Sequences: First-person or third-person motorcycle/car chases through traffic, weaving around vehicles, near-misses, debris, smoke, muzzle flashes, or gunfire while riding count as VALID action do NOT reject as just riding or traveling if sparks, impacts, enemies, or chaotic traffic evasion are visible.
 TITLE RULES (only for APPROVE):
 - Create a viral title under 6-10 words with 1-2 emojis
 - Do NOT use commas or periods or dots or any punctuation in the title Use ONLY spaces and emojis
