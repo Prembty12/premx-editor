@@ -2,10 +2,10 @@
     {
         "rank": 1,
         "game_name": "CODMW4",
-        "total_views": 2469,
-        "uploaded_videos": 54,
-        "avg_views_per_video": 45,
-        "view_share_percentage": 38.17
+        "total_views": 2774,
+        "uploaded_videos": 55,
+        "avg_views_per_video": 50,
+        "view_share_percentage": 40.95
     },
     {
         "rank": 2,
@@ -13,7 +13,7 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 36.48
+        "view_share_percentage": 34.84
     },
     {
         "rank": 3,
@@ -21,15 +21,15 @@
         "total_views": 580,
         "uploaded_videos": 52,
         "avg_views_per_video": 11,
-        "view_share_percentage": 8.97
+        "view_share_percentage": 8.56
     },
     {
         "rank": 4,
         "game_name": "MarvelsSpiderMan2",
-        "total_views": 520,
+        "total_views": 510,
         "uploaded_videos": 56,
         "avg_views_per_video": 9,
-        "view_share_percentage": 8.04
+        "view_share_percentage": 7.53
     },
     {
         "rank": 5,
@@ -37,7 +37,7 @@
         "total_views": 420,
         "uploaded_videos": 62,
         "avg_views_per_video": 6,
-        "view_share_percentage": 6.49
+        "view_share_percentage": 6.2
     },
     {
         "rank": 6,
@@ -45,10 +45,18 @@
         "total_views": 120,
         "uploaded_videos": 0,
         "avg_views_per_video": 0,
-        "view_share_percentage": 1.86
+        "view_share_percentage": 1.77
     },
     {
         "rank": 7,
+        "game_name": "codModernWarfare4",
+        "total_views": 10,
+        "uploaded_videos": 16,
+        "avg_views_per_video": 0,
+        "view_share_percentage": 0.15
+    },
+    {
+        "rank": 8,
         "game_name": "CallOfDutyMW2",
         "total_views": 0,
         "uploaded_videos": 13,
@@ -56,7 +64,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 8,
+        "rank": 9,
         "game_name": "Callofdutyaw",
         "total_views": 0,
         "uploaded_videos": 17,
@@ -64,7 +72,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 9,
+        "rank": 10,
         "game_name": "GearsOfWar",
         "total_views": 0,
         "uploaded_videos": 10,
@@ -72,7 +80,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 10,
+        "rank": 11,
         "game_name": "ModernWarfare4DMZ",
         "total_views": 0,
         "uploaded_videos": 17,
@@ -80,7 +88,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 11,
+        "rank": 12,
         "game_name": "Russian_secret_missions",
         "total_views": 0,
         "uploaded_videos": 26,
@@ -88,7 +96,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 12,
+        "rank": 13,
         "game_name": "VietnamCavePrison",
         "total_views": 0,
         "uploaded_videos": 16,
@@ -96,18 +104,10 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 13,
+        "rank": 14,
         "game_name": "codBlackops6",
         "total_views": 0,
         "uploaded_videos": 11,
-        "avg_views_per_video": 0,
-        "view_share_percentage": 0.0
-    },
-    {
-        "rank": 14,
-        "game_name": "codModernWarfare4",
-        "total_views": 0,
-        "uploaded_videos": 16,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },
