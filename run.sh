@@ -513,11 +513,12 @@ if os.path.exists(tf):
     # 🛠️ GITHUB AUTO-COMMIT & PUSH (Root folder update karne ke liye)
     echo "🚀 Pushing updated links to GitHub root repository..."
     git config --global user.name "GitHub Actions Bot"
-    git config --global user.email "actions@github.com"
+    git config --global user.email "github-actions[bot]@users.noreply.github.com"
     
     # Target file aur shift log dono ko git me add karo
     git add "$TARGET_FILE" "$SHIFT_LOG"
     git commit -m "Auto-shift: Rejected link removed & shifted [skip ci]"
+    git pull --rebase origin main || true
     git push origin HEAD:main  # ya origin master (agar aapka default branch master hai)
 
     RETRY_COUNT="${RETRY_COUNT:-0}"
