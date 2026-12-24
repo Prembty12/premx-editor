@@ -2,10 +2,10 @@
     {
         "rank": 1,
         "game_name": "CODMW4",
-        "total_views": 2774,
+        "total_views": 2811,
         "uploaded_videos": 55,
-        "avg_views_per_video": 50,
-        "view_share_percentage": 40.95
+        "avg_views_per_video": 51,
+        "view_share_percentage": 41.27
     },
     {
         "rank": 2,
@@ -13,7 +13,7 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 34.84
+        "view_share_percentage": 34.65
     },
     {
         "rank": 3,
@@ -21,7 +21,7 @@
         "total_views": 580,
         "uploaded_videos": 52,
         "avg_views_per_video": 11,
-        "view_share_percentage": 8.56
+        "view_share_percentage": 8.52
     },
     {
         "rank": 4,
@@ -29,7 +29,7 @@
         "total_views": 510,
         "uploaded_videos": 56,
         "avg_views_per_video": 9,
-        "view_share_percentage": 7.53
+        "view_share_percentage": 7.49
     },
     {
         "rank": 5,
@@ -37,7 +37,7 @@
         "total_views": 420,
         "uploaded_videos": 62,
         "avg_views_per_video": 6,
-        "view_share_percentage": 6.2
+        "view_share_percentage": 6.17
     },
     {
         "rank": 6,
@@ -45,7 +45,7 @@
         "total_views": 120,
         "uploaded_videos": 0,
         "avg_views_per_video": 0,
-        "view_share_percentage": 1.77
+        "view_share_percentage": 1.76
     },
     {
         "rank": 7,
@@ -83,7 +83,7 @@
         "rank": 11,
         "game_name": "ModernWarfare4DMZ",
         "total_views": 0,
-        "uploaded_videos": 17,
+        "uploaded_videos": 18,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },
@@ -121,6 +121,14 @@
     },
     {
         "rank": 16,
+        "game_name": "modernwarfaredmz",
+        "total_views": 0,
+        "uploaded_videos": 0,
+        "avg_views_per_video": 0,
+        "view_share_percentage": 0.0
+    },
+    {
+        "rank": 17,
         "game_name": "sifu",
         "total_views": 0,
         "uploaded_videos": 19,
