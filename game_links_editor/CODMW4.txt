@@ -8,5 +8,3 @@ codModernWarfare421 -> https://github.com/Prembty12/premx-editor/releases/downlo
 codModernWarfare44 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare44.mp4
 codModernWarfare45 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare45.mp4
 
-codModernWarfare47 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare47.mp4
-
