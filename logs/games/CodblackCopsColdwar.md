@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 28 | **Last Updated:** 2026-12-24 12:58:15 PM IST
+**Total Videos:** 28 | **Last Updated:** 2026-12-24 11:49:11 PM IST
 
 ---
 
@@ -40,8 +40,8 @@
 | 15 | Helicopter survived 10 Missiles 🔥🎯  #videogames #gamingcommunity #gaming #codblackcopscoldwar #gamin | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DfzOMT7j0Ht/) | 120 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar18.mp4) |
 | 16 | 1 HP Red Screen Survival Fight 🔥🎯  #videogames #gamingcommunity #gaming #codblackcopscoldwar #gaming | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DfzL0jyjjNA/) | 130 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar18.mp4) |
 | 17 | CodblackCopsColdwar23 | [🔵 FB](https://www.facebook.com/18426682825158332) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar23.mp4) |
-| 18 | CodblackCopsColdwar7 | [🔵 FB](https://www.facebook.com/18453960709124906) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar7.mp4) |
-| 19 | CodblackCopsColdwar27 | [🔵 FB](https://www.facebook.com/17880744438567056) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar27.mp4) |
+| 18 | CodblackCopsColdwar27 | [🔵 FB](https://www.facebook.com/17880744438567056) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar27.mp4) |
+| 19 | CodblackCopsColdwar7 | [🔵 FB](https://www.facebook.com/18453960709124906) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar7.mp4) |
 | 20 | CodblackCopsColdwar12 | [🔵 FB](https://www.facebook.com/18041236715850866) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar12.mp4) |
 | 21 | CodblackCopsColdwar9 | [🔵 FB](https://www.facebook.com/18030815405696467) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar9.mp4) |
 | 22 | CodblackCopsColdwar26 | [🔵 FB](https://www.facebook.com/18131840395867149) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-CodblackCopsColdwar/CodblackCopsColdwar26.mp4) |
