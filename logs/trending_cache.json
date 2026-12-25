@@ -1,13 +1,13 @@
 {
-  "last_updated": "2026-12-24 11:53:32 PM",
+  "last_updated": "2026-12-25 10:11:59 AM",
   "period_days": 7,
   "trending": [
     {
       "game": "CODMW4",
-      "views_7d": 2233,
-      "avg_per_video": 446,
+      "views_7d": 2288,
+      "avg_per_video": 457,
       "trend": "trending",
-      "ratio": 1.956140350877193,
+      "ratio": 1.9571734475374731,
       "fb_link": "",
       "source_link": ""
     }
@@ -18,17 +18,17 @@
       "views_7d": 10,
       "avg_per_video": 10,
       "trend": "below_avg",
-      "ratio": 0.043859649122807015,
+      "ratio": 0.042826552462526764,
       "fb_link": "",
       "source_link": "https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare416.mp4"
     }
   ],
   "recommendation": {
     "game": "CODMW4",
-    "views_7d": 2233,
-    "avg_per_video": 446,
+    "views_7d": 2288,
+    "avg_per_video": 457,
     "trend": "trending",
-    "ratio": 1.956140350877193,
+    "ratio": 1.9571734475374731,
     "fb_link": "",
     "source_link": ""
   }
