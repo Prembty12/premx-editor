@@ -2,10 +2,10 @@
     {
         "rank": 1,
         "game_name": "CODMW4",
-        "total_views": 3098,
-        "uploaded_videos": 57,
+        "total_views": 3165,
+        "uploaded_videos": 58,
         "avg_views_per_video": 54,
-        "view_share_percentage": 43.65
+        "view_share_percentage": 43.45
     },
     {
         "rank": 2,
@@ -13,7 +13,7 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 33.25
+        "view_share_percentage": 32.4
     },
     {
         "rank": 3,
@@ -21,7 +21,7 @@
         "total_views": 580,
         "uploaded_videos": 52,
         "avg_views_per_video": 11,
-        "view_share_percentage": 8.17
+        "view_share_percentage": 7.96
     },
     {
         "rank": 4,
@@ -29,31 +29,31 @@
         "total_views": 510,
         "uploaded_videos": 56,
         "avg_views_per_video": 9,
-        "view_share_percentage": 7.19
+        "view_share_percentage": 7.0
     },
     {
         "rank": 5,
-        "game_name": "ghostandela",
-        "total_views": 420,
-        "uploaded_videos": 62,
-        "avg_views_per_video": 6,
-        "view_share_percentage": 5.92
+        "game_name": "codModernWarfare4",
+        "total_views": 320,
+        "uploaded_videos": 19,
+        "avg_views_per_video": 16,
+        "view_share_percentage": 4.39
     },
     {
         "rank": 6,
+        "game_name": "ghostandela",
+        "total_views": 230,
+        "uploaded_videos": 62,
+        "avg_views_per_video": 3,
+        "view_share_percentage": 3.16
+    },
+    {
+        "rank": 7,
         "game_name": "GTA6",
         "total_views": 120,
         "uploaded_videos": 0,
         "avg_views_per_video": 0,
-        "view_share_percentage": 1.69
-    },
-    {
-        "rank": 7,
-        "game_name": "codModernWarfare4",
-        "total_views": 10,
-        "uploaded_videos": 19,
-        "avg_views_per_video": 0,
-        "view_share_percentage": 0.14
+        "view_share_percentage": 1.65
     },
     {
         "rank": 8,
