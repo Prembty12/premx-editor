@@ -1,35 +1,35 @@
 {
-  "last_updated": "2026-12-25 11:50:27 PM",
+  "last_updated": "2026-12-26 10:09:12 AM",
   "period_days": 7,
   "trending": [
     {
       "game": "CODMW4",
-      "views_7d": 2355,
-      "avg_per_video": 471,
+      "views_7d": 2768,
+      "avg_per_video": 461,
       "trend": "steady",
-      "ratio": 1.4928684627575277,
-      "fb_link": "",
+      "ratio": 1.4565560821484993,
+      "fb_link": "https://www.facebook.com/reel/1948541226525096/",
       "source_link": ""
     }
   ],
   "below_avg": [
     {
       "game": "codModernWarfare4",
-      "views_7d": 320,
-      "avg_per_video": 160,
+      "views_7d": 344,
+      "avg_per_video": 172,
       "trend": "slow",
-      "ratio": 0.5071315372424723,
+      "ratio": 0.5434439178515008,
       "fb_link": "https://www.facebook.com/reel/1638183525008650/",
       "source_link": ""
     }
   ],
   "recommendation": {
     "game": "CODMW4",
-    "views_7d": 2355,
-    "avg_per_video": 471,
+    "views_7d": 2768,
+    "avg_per_video": 461,
     "trend": "steady",
-    "ratio": 1.4928684627575277,
-    "fb_link": "",
+    "ratio": 1.4565560821484993,
+    "fb_link": "https://www.facebook.com/reel/1948541226525096/",
     "source_link": ""
   }
 }
