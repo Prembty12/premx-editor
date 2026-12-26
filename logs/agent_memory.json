@@ -21,7 +21,8 @@
         "CODMW4": 60,
         "CodblackCopsColdwar": 70,
         "Battlefield": 20,
-        "codModernWarfare4": 20
+        "codModernWarfare4": 20,
+        "ModernWarfare4DMZ": 15
     },
     "title_styles": {
         "curiosity": 37,
@@ -35,7 +36,7 @@
         "funny_roast": 64,
         "secret_hidden": 37,
         "exposed": 97,
-        "unbelievable": 37,
+        "unbelievable": 40,
         "crazy": 25,
         "secret": 28,
         "shocking": 46
