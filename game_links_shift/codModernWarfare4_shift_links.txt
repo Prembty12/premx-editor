@@ -6,3 +6,4 @@ codModernWarfare413 | Link: https://github.com/Prembty12/premx-editor/releases/d
 codModernWarfare414 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare414.mp4 | REJECT (OpenRouter): Only walking and empty motorcycle cruising no combat
 codModernWarfare412 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare412.mp4 | REJECT (OpenRouter): Mostly walking empty streets no real combat
 codModernWarfare420 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare420.mp4 | REJECT (OpenRouter): Black frames no visible gameplay
+codModernWarfare48 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare48.mp4 | REJECT (OpenRouter): Mostly dark frames and empty tank driving
