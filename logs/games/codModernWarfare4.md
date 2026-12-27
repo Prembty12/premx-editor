@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 14 | **Last Updated:** 2026-12-27 11:20:24 PM IST
+**Total Videos:** 14 | **Last Updated:** 2026-12-27 11:22:35 PM IST
 
 ---
 
@@ -14,7 +14,7 @@
 | Posted (FB or IG) | 6 / 14 |
 | FB Posted | 5 / 14 |
 | IG Posted | 3 / 14 |
-| Total FB Views | **428** |
+| Total FB Views | **429** |
 | Total IG Views | **140** |
 
 ---
@@ -23,7 +23,7 @@
 
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
-| 1 | Bike Weaves Traffic Then Tunnel Fire 🔥🏍️  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1208430135172915/) | 176 | [🟣 IG](https://www.instagram.com/reel/DhcEpifhjrj/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare42.mp4) |
+| 1 | Bike Weaves Traffic Then Tunnel Fire 🔥🏍️  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1208430135172915/) | 177 | [🟣 IG](https://www.instagram.com/reel/DhcEpifhjrj/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare42.mp4) |
 | 2 | Street Ambush Explosions Everywhere 🔥💥  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1638183525008650/) | 252 | [🟣 IG](https://www.instagram.com/reel/DhW9lICKXs6/) | 120 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare46.mp4) |
 | 3 | Can He Survive This Bus Chase 😳🔥  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingree | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DhTTyBVivui/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare416.mp4) |
 | 4 | codModernWarfare416 | [🔵 FB](https://www.facebook.com/18172863832468983) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare416.mp4) |
