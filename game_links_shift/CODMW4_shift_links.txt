@@ -19,3 +19,4 @@ codModernWarfare411 -> https://github.com/Prembty12/premx-editor/releases/downlo
 codModernWarfare415 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare415.mp4 | REJECT (OpenRouter): No action just walking and aiming down empty streets
 codModernWarfare47 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare47.mp4 | REJECT (OpenRouter): No combat just walking garage with gun
 codModernWarfare417 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare417.mp4 | REJECT (OpenRouter): Static aiming at distant explosions no real combat
+codModernWarfare42 -> https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare42.mp4 | REJECT (OpenRouter): Slow cutscene walking and phone checking no gameplay
