@@ -205,7 +205,7 @@ jobs:
                 -metadata artist="PremxGamer" \
                 -r $FPS \
                 -c:v libx264 \
-                -preset slow \
+                -preset medium \
                 -profile:v high \
                 -level:v 4.2 \
                 -pix_fmt yuv420p \
@@ -228,7 +228,7 @@ jobs:
                 -metadata artist="PremxGamer" \
                 -r $FPS \
                 -c:v libx264 \
-                -preset slow \
+                -preset medium \
                 -profile:v high \
                 -level:v 4.2 \
                 -pix_fmt yuv420p \
