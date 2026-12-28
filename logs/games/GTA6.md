@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 1 | **Last Updated:** 2026-12-29 01:11:17 AM IST
+**Total Videos:** 1 | **Last Updated:** 2026-12-29 03:38:59 AM IST
 
 ---
 
@@ -15,7 +15,7 @@
 | FB Posted | 0 / 1 |
 | IG Posted | 1 / 1 |
 | Total FB Views | **0** |
-| Total IG Views | **120** |
+| Total IG Views | **110** |
 
 ---
 
@@ -23,4 +23,4 @@
 
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
-| 1 | Stolen Car GPS Tracker & Police Chase in GTA 6 #gta6 | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DgB_eNJoYzE/) | 120 | _N/A_ |
+| 1 | Stolen Car GPS Tracker & Police Chase in GTA 6 #gta6 | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DgB_eNJoYzE/) | 110 | _N/A_ |
