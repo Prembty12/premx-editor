@@ -5,15 +5,15 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 49.2
+        "view_share_percentage": 49.17
     },
     {
         "rank": 2,
         "game_name": "codModernWarfare4",
-        "total_views": 1067,
+        "total_views": 1070,
         "uploaded_videos": 22,
         "avg_views_per_video": 48,
-        "view_share_percentage": 22.24
+        "view_share_percentage": 22.29
     },
     {
         "rank": 3,
@@ -21,7 +21,7 @@
         "total_views": 540,
         "uploaded_videos": 52,
         "avg_views_per_video": 10,
-        "view_share_percentage": 11.26
+        "view_share_percentage": 11.25
     },
     {
         "rank": 4,
@@ -29,7 +29,7 @@
         "total_views": 480,
         "uploaded_videos": 56,
         "avg_views_per_video": 8,
-        "view_share_percentage": 10.01
+        "view_share_percentage": 10.0
     },
     {
         "rank": 5,
@@ -107,7 +107,7 @@
         "rank": 14,
         "game_name": "captainpricecod",
         "total_views": 0,
-        "uploaded_videos": 0,
+        "uploaded_videos": 1,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },

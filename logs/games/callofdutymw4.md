@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 24 | **Last Updated:** 2026-12-29 01:09:00 AM IST
+**Total Videos:** 23 | **Last Updated:** 2026-12-29 01:11:17 AM IST
 
 ---
 
@@ -10,10 +10,10 @@
 
 | Metric | Value |
 |---|---|
-| Total Videos | **24** |
-| Posted (FB or IG) | 0 / 24 |
-| FB Posted | 0 / 24 |
-| IG Posted | 0 / 24 |
+| Total Videos | **23** |
+| Posted (FB or IG) | 0 / 23 |
+| FB Posted | 0 / 23 |
+| IG Posted | 0 / 23 |
 | Total FB Views | **0** |
 | Total IG Views | **0** |
 
@@ -42,8 +42,7 @@
 | 17 | callofdutymw49 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw49.mp4) |
 | 18 | callofdutymw48 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw48.mp4) |
 | 19 | callofdutymw47 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw47.mp4) |
-| 20 | callofdutymw46 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw46.mp4) |
-| 21 | callofdutymw45 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw45.mp4) |
-| 22 | callofdutymw44 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw44.mp4) |
-| 23 | callofdutymw43 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw43.mp4) |
-| 24 | callofdutymw42 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw42.mp4) |
+| 20 | callofdutymw45 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw45.mp4) |
+| 21 | callofdutymw44 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw44.mp4) |
+| 22 | callofdutymw43 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw43.mp4) |
+| 23 | callofdutymw42 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw42.mp4) |
