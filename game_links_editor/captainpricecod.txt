@@ -14,3 +14,4 @@ captainpricecod10 | Link: https://github.com/Prembty12/premx-editor/releases/dow
 captainpricecod11 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod11.mp4
 captainpricecod12 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod12.mp4
 captainpricecod13 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod13.mp4
+captainpricecod14 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod14.mp4
