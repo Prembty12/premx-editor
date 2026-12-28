@@ -1,62 +1,54 @@
 [
     {
         "rank": 1,
-        "game_name": "CODMW4",
-        "total_views": 5440,
-        "uploaded_videos": 61,
-        "avg_views_per_video": 89,
-        "view_share_percentage": 55.44
-    },
-    {
-        "rank": 2,
         "game_name": "CodblackCopsColdwar",
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 24.05
+        "view_share_percentage": 49.2
+    },
+    {
+        "rank": 2,
+        "game_name": "codModernWarfare4",
+        "total_views": 1067,
+        "uploaded_videos": 22,
+        "avg_views_per_video": 48,
+        "view_share_percentage": 22.24
     },
     {
         "rank": 3,
-        "game_name": "codModernWarfare4",
-        "total_views": 643,
-        "uploaded_videos": 22,
-        "avg_views_per_video": 29,
-        "view_share_percentage": 6.55
-    },
-    {
-        "rank": 4,
         "game_name": "Wolverine",
         "total_views": 540,
         "uploaded_videos": 52,
         "avg_views_per_video": 10,
-        "view_share_percentage": 5.5
+        "view_share_percentage": 11.26
     },
     {
-        "rank": 5,
+        "rank": 4,
         "game_name": "MarvelsSpiderMan2",
         "total_views": 480,
         "uploaded_videos": 56,
         "avg_views_per_video": 8,
-        "view_share_percentage": 4.89
+        "view_share_percentage": 10.01
     },
     {
-        "rank": 6,
+        "rank": 5,
         "game_name": "ghostandela",
         "total_views": 230,
         "uploaded_videos": 62,
         "avg_views_per_video": 3,
-        "view_share_percentage": 2.34
+        "view_share_percentage": 4.79
     },
     {
-        "rank": 7,
+        "rank": 6,
         "game_name": "GTA6",
         "total_views": 120,
         "uploaded_videos": 0,
         "avg_views_per_video": 0,
-        "view_share_percentage": 1.22
+        "view_share_percentage": 2.5
     },
     {
-        "rank": 8,
+        "rank": 7,
         "game_name": "CallOfDutyMW2",
         "total_views": 0,
         "uploaded_videos": 13,
@@ -64,7 +56,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 9,
+        "rank": 8,
         "game_name": "Callofdutyaw",
         "total_views": 0,
         "uploaded_videos": 17,
@@ -72,7 +64,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 10,
+        "rank": 9,
         "game_name": "GearsOfWar",
         "total_views": 0,
         "uploaded_videos": 10,
@@ -80,15 +72,15 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 11,
+        "rank": 10,
         "game_name": "ModernWarfare4DMZ",
         "total_views": 0,
-        "uploaded_videos": 23,
+        "uploaded_videos": 24,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },
     {
-        "rank": 12,
+        "rank": 11,
         "game_name": "Russian_secret_missions",
         "total_views": 0,
         "uploaded_videos": 26,
@@ -96,7 +88,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 13,
+        "rank": 12,
         "game_name": "VietnamCavePrison",
         "total_views": 0,
         "uploaded_videos": 16,
@@ -104,7 +96,23 @@
         "view_share_percentage": 0.0
     },
     {
+        "rank": 13,
+        "game_name": "callofdutymw4",
+        "total_views": 0,
+        "uploaded_videos": 0,
+        "avg_views_per_video": 0,
+        "view_share_percentage": 0.0
+    },
+    {
         "rank": 14,
+        "game_name": "captainpricecod",
+        "total_views": 0,
+        "uploaded_videos": 0,
+        "avg_views_per_video": 0,
+        "view_share_percentage": 0.0
+    },
+    {
+        "rank": 15,
         "game_name": "codBlackops6",
         "total_views": 0,
         "uploaded_videos": 11,
@@ -112,7 +120,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 15,
+        "rank": 16,
         "game_name": "mm2remastered",
         "total_views": 0,
         "uploaded_videos": 14,
@@ -120,7 +128,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 16,
+        "rank": 17,
         "game_name": "modernwarfaredmz",
         "total_views": 0,
         "uploaded_videos": 0,
@@ -128,7 +136,7 @@
         "view_share_percentage": 0.0
     },
     {
-        "rank": 17,
+        "rank": 18,
         "game_name": "sifu",
         "total_views": 0,
         "uploaded_videos": 19,
