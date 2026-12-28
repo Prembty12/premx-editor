@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 35 | **Last Updated:** 2026-12-27 11:22:35 PM IST
+**Total Videos:** 35 | **Last Updated:** 2026-12-28 10:21:02 AM IST
 
 ---
 
@@ -14,7 +14,7 @@
 | Posted (FB or IG) | 32 / 35 |
 | FB Posted | 11 / 35 |
 | IG Posted | 26 / 35 |
-| Total FB Views | **3,487** |
+| Total FB Views | **3,530** |
 | Total IG Views | **1,910** |
 
 ---
@@ -23,9 +23,9 @@
 
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
-| 1 | 1 Shot 3 Trucks Exploded 🔥💥  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1948541226525096/) | 2,069 | [🟣 IG](https://www.instagram.com/reel/DhYasQoSDyo/) | 80 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW44.mp4) |
+| 1 | 1 Shot 3 Trucks Exploded 🔥💥  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1948541226525096/) | 2,111 | [🟣 IG](https://www.instagram.com/reel/DhYasQoSDyo/) | 80 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW44.mp4) |
 | 2 | Bus Chase Then Missile Launch 🔥🚀  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DhUr8VNzwmH/) | 120 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW410.mp4) |
-| 3 | 1 HP 5 Enemies Street Ambush 🔥😳  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1899020764439958/) | 140 | [🟣 IG](https://www.instagram.com/reel/DhUbajbAWzc/) | 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW48.mp4) |
+| 3 | 1 HP 5 Enemies Street Ambush 🔥😳  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1899020764439958/) | 141 | [🟣 IG](https://www.instagram.com/reel/DhUbajbAWzc/) | 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW48.mp4) |
 | 4 | Truck Exploded On The Highway 💥😳  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1632793335277178/) | 95 | [🟣 IG](https://www.instagram.com/reel/DhR7msaBhnt/) | 120 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW46.mp4) |
 | 5 | 1 Shot Truck Explosion Wrecked 🔥💥  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1631126545367793/) | 737 | [🟣 IG](https://www.instagram.com/reel/DhR35rMhtca/) | 200 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW49.mp4) |
 | 6 | Another round of this game 🎮  #videogames #gamingcommunity #gaming #codmw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/974267488953695/) | 446 | [🟣 IG](https://www.instagram.com/reel/DhPdtOHtJob/) | 570 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.110/CODMW45.mp4) |
