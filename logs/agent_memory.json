@@ -22,12 +22,13 @@
         "CodblackCopsColdwar": 70,
         "Battlefield": 20,
         "codModernWarfare4": 30,
-        "ModernWarfare4DMZ": 15
+        "ModernWarfare4DMZ": 15,
+        "captainpricecod": 15
     },
     "title_styles": {
         "curiosity": 37,
         "aggressive": 58,
-        "question": 40,
+        "question": 43,
         "emoji_heavy": 70,
         "gaming_hype": 31,
         "clickbait": 31,
