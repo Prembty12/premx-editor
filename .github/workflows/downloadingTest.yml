@@ -75,7 +75,7 @@ jobs:
           FACEBOOK_URL: ${{ inputs.facebook_url }}
           DIRECT_URL: ${{ inputs.direct_url }}
         run: |
-          python scripts/test_downloader.py
+          python test_downloader.py
 
       - name: Upload test results
         if: always()
