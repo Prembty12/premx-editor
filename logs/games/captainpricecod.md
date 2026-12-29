@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 27 | **Last Updated:** 2026-12-29 06:42:29 PM IST
+**Total Videos:** 26 | **Last Updated:** 2026-12-29 06:56:36 PM IST
 
 ---
 
@@ -10,10 +10,10 @@
 
 | Metric | Value |
 |---|---|
-| Total Videos | **27** |
-| Posted (FB or IG) | 2 / 27 |
-| FB Posted | 2 / 27 |
-| IG Posted | 1 / 27 |
+| Total Videos | **26** |
+| Posted (FB or IG) | 2 / 26 |
+| FB Posted | 2 / 26 |
+| IG Posted | 1 / 26 |
 | Total FB Views | **217** |
 | Total IG Views | **20** |
 
@@ -36,17 +36,16 @@
 | 11 | captainpricecod20 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod20.mp4) |
 | 12 | captainpricecod19 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod19.mp4) |
 | 13 | captainpricecod18 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod18.mp4) |
-| 14 | captainpricecod17 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod17.mp4) |
-| 15 | captainpricecod16 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod16.mp4) |
-| 16 | captainpricecod15 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod15.mp4) |
-| 17 | captainpricecod14 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod14.mp4) |
-| 18 | captainpricecod13 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod13.mp4) |
-| 19 | captainpricecod12 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod12.mp4) |
-| 20 | captainpricecod10 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod10.mp4) |
-| 21 | captainpricecod9 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod9.mp4) |
-| 22 | captainpricecod8 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod8.mp4) |
-| 23 | captainpricecod7 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod7.mp4) |
-| 24 | captainpricecod6 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod6.mp4) |
-| 25 | captainpricecod5 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod5.mp4) |
-| 26 | captainpricecod3 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod3.mp4) |
-| 27 | captainpricecod2 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod2.mp4) |
+| 14 | captainpricecod16 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod16.mp4) |
+| 15 | captainpricecod15 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod15.mp4) |
+| 16 | captainpricecod14 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod14.mp4) |
+| 17 | captainpricecod13 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod13.mp4) |
+| 18 | captainpricecod12 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod12.mp4) |
+| 19 | captainpricecod10 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod10.mp4) |
+| 20 | captainpricecod9 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod9.mp4) |
+| 21 | captainpricecod8 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod8.mp4) |
+| 22 | captainpricecod7 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod7.mp4) |
+| 23 | captainpricecod6 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod6.mp4) |
+| 24 | captainpricecod5 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod5.mp4) |
+| 25 | captainpricecod3 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod3.mp4) |
+| 26 | captainpricecod2 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod2.mp4) |
