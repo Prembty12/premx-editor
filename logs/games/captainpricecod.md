@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 26 | **Last Updated:** 2026-12-29 07:00:04 PM IST
+**Total Videos:** 26 | **Last Updated:** 2026-12-30 01:08:24 AM IST
 
 ---
 
@@ -14,7 +14,7 @@
 | Posted (FB or IG) | 2 / 26 |
 | FB Posted | 2 / 26 |
 | IG Posted | 1 / 26 |
-| Total FB Views | **217** |
+| Total FB Views | **222** |
 | Total IG Views | **20** |
 
 ---
@@ -23,7 +23,7 @@
 
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
-| 1 | 1 Man vs 10 Enemies In Blue Club 🔥😳  #videogames #gamingcommunity #gaming #captainpricecod #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1202350792173123/) | 217 | [🟣 IG](https://www.instagram.com/reel/DhgSSThxC-5/) | 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod2.mp4) |
+| 1 | 1 Man vs 10 Enemies In Blue Club 🔥😳  #videogames #gamingcommunity #gaming #captainpricecod #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1202350792173123/) | 222 | [🟣 IG](https://www.instagram.com/reel/DhgSSThxC-5/) | 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod2.mp4) |
 | 2 | captainpricecod4 | [🔵 FB](https://www.facebook.com/18129763663902641) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod4.mp4) |
 | 3 | captainpricecod28 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod28.mp4) |
 | 4 | captainpricecod27 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod27.mp4) |
