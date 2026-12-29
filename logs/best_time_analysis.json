@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-29 11:28:06 AM",
-  "total_posts_analyzed": 506,
+  "last_updated": "2026-12-29 11:30:17 AM",
+  "total_posts_analyzed": 507,
   "top_slots": [
     {
       "rank": 1,
@@ -29,17 +29,17 @@
     {
       "rank": 4,
       "icon": "4",
-      "time_slot": "11:00 - 12:00",
-      "posts": 24,
-      "avg_views": 375,
+      "time_slot": "19:00 - 20:00",
+      "posts": 16,
+      "avg_views": 363,
       "recommendation": "Average"
     },
     {
       "rank": 5,
       "icon": "5",
-      "time_slot": "19:00 - 20:00",
-      "posts": 16,
-      "avg_views": 363,
+      "time_slot": "11:00 - 12:00",
+      "posts": 25,
+      "avg_views": 360,
       "recommendation": "Below avg"
     }
   ],
@@ -53,8 +53,8 @@
       "posts": 64
     },
     "Tuesday": {
-      "avg_views": 241,
-      "posts": 94
+      "avg_views": 238,
+      "posts": 95
     },
     "Wednesday": {
       "avg_views": 263,
