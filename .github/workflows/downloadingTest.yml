@@ -1,0 +1,79 @@
+
+name: Premx Smart Downloader - TEST MODE
+
+on:
+  workflow_dispatch:
+    inputs:
+      youtube_url:
+        description: "YouTube video URL (optional)"
+        required: false
+        type: string
+      instagram_url:
+        description: "Instagram public video URL (optional)"
+        required: false
+        type: string
+      facebook_url:
+        description: "Facebook public video URL (optional)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  downloader-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install Lux
+        run: |
+          go install github.com/iawia002/lux@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Install Streamlink and gallery-dl
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install streamlink gallery-dl
+
+      - name: Check installations
+        run: |
+          lux -v
+          streamlink --version
+          gallery-dl --version
+          ffmpeg -version | head -n 1
+
+      - name: Run downloader tests
+        env:
+          YOUTUBE_URL: ${{ inputs.youtube_url }}
+          INSTAGRAM_URL: ${{ inputs.instagram_url }}
+          FACEBOOK_URL: ${{ inputs.facebook_url }}
+        run: |
+          python scripts/test_downloader.py
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: premx-downloader-test-results
+          path: test-output/
+          if-no-files-found: warn
+          retention-days: 3
