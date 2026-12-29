@@ -20,12 +20,12 @@
         "modernwarfaredmz",
         "sifu"
     ],
-    "current_index": 13,
-    "current_game": "codModernWarfare4",
-    "next_game": "ghostandela",
-    "next_game_position": 15,
-    "last_updated": "2026-12-29 03:31:07 PM",
-    "total_runs": 503,
+    "current_index": 6,
+    "current_game": "ModernWarfare4DMZ",
+    "next_game": "Russian_secret_missions",
+    "next_game_position": 8,
+    "last_updated": "2026-12-29 06:38:43 PM",
+    "total_runs": 504,
     "rotation_log": [
         {
             "run": 1,
@@ -2541,6 +2541,11 @@
             "run": 503,
             "game": "codModernWarfare4",
             "timestamp": "2026-12-29 03:31:07 PM"
+        },
+        {
+            "run": 504,
+            "game": "ModernWarfare4DMZ",
+            "timestamp": "2026-12-29 06:38:43 PM"
         }
     ],
     "all_games": [
@@ -2549,7 +2554,7 @@
             "game": "CallOfDutyMW2",
             "uploaded": 13,
             "last_run": 475,
-            "next_turn_in": 5,
+            "next_turn_in": 12,
             "status": "waiting"
         },
         {
@@ -2557,7 +2562,7 @@
             "game": "Callofdutyaw",
             "uploaded": 17,
             "last_run": 212,
-            "next_turn_in": 6,
+            "next_turn_in": 13,
             "status": "waiting"
         },
         {
@@ -2565,7 +2570,7 @@
             "game": "CodblackCopsColdwar",
             "uploaded": 30,
             "last_run": 432,
-            "next_turn_in": 7,
+            "next_turn_in": 14,
             "status": "waiting"
         },
         {
@@ -2573,7 +2578,7 @@
             "game": "GTA6",
             "uploaded": 0,
             "last_run": 0,
-            "next_turn_in": 8,
+            "next_turn_in": 15,
             "status": "waiting"
         },
         {
@@ -2581,7 +2586,7 @@
             "game": "GearsOfWar",
             "uploaded": 10,
             "last_run": 196,
-            "next_turn_in": 9,
+            "next_turn_in": 16,
             "status": "waiting"
         },
         {
@@ -2589,31 +2594,31 @@
             "game": "MarvelsSpiderMan2",
             "uploaded": 56,
             "last_run": 383,
-            "next_turn_in": 10,
+            "next_turn_in": 17,
             "status": "waiting"
         },
         {
             "position": 7,
             "game": "ModernWarfare4DMZ",
-            "uploaded": 25,
-            "last_run": 500,
-            "next_turn_in": 11,
-            "status": "waiting"
+            "uploaded": 26,
+            "last_run": 504,
+            "next_turn_in": 0,
+            "status": "current"
         },
         {
             "position": 8,
             "game": "Russian_secret_missions",
             "uploaded": 26,
             "last_run": 263,
-            "next_turn_in": 12,
-            "status": "waiting"
+            "next_turn_in": 1,
+            "status": "next_up"
         },
         {
             "position": 9,
             "game": "VietnamCavePrison",
             "uploaded": 16,
             "last_run": 207,
-            "next_turn_in": 13,
+            "next_turn_in": 2,
             "status": "waiting"
         },
         {
@@ -2621,7 +2626,7 @@
             "game": "Wolverine",
             "uploaded": 52,
             "last_run": 393,
-            "next_turn_in": 14,
+            "next_turn_in": 3,
             "status": "waiting"
         },
         {
@@ -2629,7 +2634,7 @@
             "game": "callofdutymw4",
             "uploaded": 2,
             "last_run": 501,
-            "next_turn_in": 15,
+            "next_turn_in": 4,
             "status": "waiting"
         },
         {
@@ -2637,7 +2642,7 @@
             "game": "captainpricecod",
             "uploaded": 2,
             "last_run": 502,
-            "next_turn_in": 16,
+            "next_turn_in": 5,
             "status": "waiting"
         },
         {
@@ -2645,7 +2650,7 @@
             "game": "codBlackops6",
             "uploaded": 11,
             "last_run": 156,
-            "next_turn_in": 17,
+            "next_turn_in": 6,
             "status": "waiting"
         },
         {
@@ -2653,23 +2658,23 @@
             "game": "codModernWarfare4",
             "uploaded": 24,
             "last_run": 503,
-            "next_turn_in": 0,
-            "status": "current"
+            "next_turn_in": 7,
+            "status": "waiting"
         },
         {
             "position": 15,
             "game": "ghostandela",
             "uploaded": 62,
             "last_run": 400,
-            "next_turn_in": 1,
-            "status": "next_up"
+            "next_turn_in": 8,
+            "status": "waiting"
         },
         {
             "position": 16,
             "game": "mm2remastered",
             "uploaded": 14,
             "last_run": 192,
-            "next_turn_in": 2,
+            "next_turn_in": 9,
             "status": "waiting"
         },
         {
@@ -2677,7 +2682,7 @@
             "game": "modernwarfaredmz",
             "uploaded": 0,
             "last_run": 0,
-            "next_turn_in": 3,
+            "next_turn_in": 10,
             "status": "waiting"
         },
         {
@@ -2685,7 +2690,7 @@
             "game": "sifu",
             "uploaded": 19,
             "last_run": 230,
-            "next_turn_in": 4,
+            "next_turn_in": 11,
             "status": "waiting"
         }
     ]
