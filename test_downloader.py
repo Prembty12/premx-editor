@@ -1,20 +1,41 @@
 
 import os
+import sys
 import json
 import time
+import base64
 import shutil
+import tempfile
 import subprocess
+
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urljoin
+
+import requests
+
+
+# ==========================================
+# PREMX SMART DOWNLOADER V3.0
+# TEST MODE - NO YT-DLP
+# ==========================================
+
+PROJECT = "Premx Smart Downloader"
+QUALITY = "BEST_AVAILABLE"
+TIMEOUT = 300
 
 BASE = Path("test-output")
-BASE.mkdir(exist_ok=True)
+BASE.mkdir(parents=True, exist_ok=True)
 
-TIMEOUT = 240
+VIDEO_EXTENSIONS = {
+    ".mp4", ".mkv", ".webm", ".mov",
+    ".m4v", ".ts", ".m4s", ".flv"
+}
+
 REPORT = {
-    "project": "Premx Smart Downloader",
+    "project": PROJECT,
+    "version": "3.0",
     "mode": "TEST",
-    "quality_target": "1080p",
+    "quality_target": QUALITY,
     "yt_dlp": "DISABLED",
     "results": {}
 }
@@ -26,19 +47,21 @@ URLS = {
     "Direct": os.getenv("DIRECT_URL", "").strip()
 }
 
-VIDEO_EXTENSIONS = {
-    ".mp4", ".mkv", ".webm", ".mov", ".m4v", ".ts"
-}
 
+# ==========================================
+# COMMAND RUNNER
+# ==========================================
 
 def run_command(command, timeout=TIMEOUT):
-    start = time.time()
+
+    started = time.time()
 
     try:
         result = subprocess.run(
             command,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=timeout
         )
 
@@ -46,61 +69,93 @@ def run_command(command, timeout=TIMEOUT):
             "returncode": result.returncode,
             "stdout": result.stdout or "",
             "stderr": result.stderr or "",
-            "duration": round(time.time() - start, 2),
+            "duration": round(time.time() - started, 2),
             "timeout": False
         }
 
     except subprocess.TimeoutExpired as exc:
+
         return {
             "returncode": -1,
             "stdout": str(exc.stdout or ""),
             "stderr": str(exc.stderr or ""),
-            "duration": round(time.time() - start, 2),
+            "duration": round(time.time() - started, 2),
             "timeout": True
         }
 
     except Exception as exc:
+
         return {
             "returncode": -1,
             "stdout": "",
             "stderr": str(exc),
-            "duration": round(time.time() - start, 2),
+            "duration": round(time.time() - started, 2),
             "timeout": False
         }
 
 
+# ==========================================
+# LOGGING
+# ==========================================
+
 def save_log(folder, result):
+
     folder.mkdir(parents=True, exist_ok=True)
 
-    log = (
-        "STDOUT:\n" + result["stdout"] +
-        "\n\nSTDERR:\n" + result["stderr"]
+    content = (
+        "COMMAND RESULT\n"
+        f"RETURN CODE: {result['returncode']}\n"
+        f"TIMEOUT: {result['timeout']}\n"
+        f"DURATION: {result['duration']}\n\n"
+        "========== STDOUT ==========\n"
+        + result["stdout"]
+        + "\n========== STDERR ==========\n"
+        + result["stderr"]
     )
 
     (folder / "engine.log").write_text(
-        log, encoding="utf-8"
+        content,
+        encoding="utf-8"
     )
 
 
+# ==========================================
+# VIDEO VALIDATION
+# ==========================================
+
 def find_media(folder):
-    files = []
 
-    for path in folder.rglob("*"):
-        if path.is_file() and path.suffix.lower() in VIDEO_EXTENSIONS:
-            if path.stat().st_size > 2048:
-                files.append(path)
+    found = []
 
-    return files
+    if not folder.exists():
+        return found
+
+    for file in folder.rglob("*"):
+
+        if not file.is_file():
+            continue
+
+        if file.suffix.lower() not in VIDEO_EXTENSIONS:
+            continue
+
+        if file.stat().st_size < 2048:
+            continue
+
+        found.append(file)
+
+    return found
 
 
-def verify_video(path):
+def verify_video(file):
+
     result = run_command([
         "ffprobe",
         "-v", "error",
         "-select_streams", "v:0",
-        "-show_entries", "stream=codec_name,width,height",
+        "-show_entries",
+        "stream=codec_name,width,height",
         "-of", "json",
-        str(path)
+        str(file)
     ], timeout=30)
 
     if result["returncode"] != 0:
@@ -113,51 +168,83 @@ def verify_video(path):
         if not streams:
             return None
 
-        return streams[0]
+        stream = streams[0]
+
+        width = stream.get("width", 0)
+        height = stream.get("height", 0)
+
+        if not width or not height:
+            return None
+
+        return {
+            "width": width,
+            "height": height,
+            "resolution": f"{width}x{height}",
+            "codec": stream.get("codec_name", "unknown"),
+            "is_1080p_or_higher": (
+                width >= 1920 or height >= 1080
+            )
+        }
 
     except Exception:
         return None
 
 
-def finish_engine(engine, folder, result):
-    save_log(folder, result)
-    files = find_media(folder)
+# ==========================================
+# ENGINE RESULT
+# ==========================================
 
+def finish_engine(engine, folder, result):
+
+    save_log(folder, result)
+
+    files = find_media(folder)
     verified = []
 
     for file in files:
+
         info = verify_video(file)
 
         if info:
+
             verified.append({
                 "file": str(file),
-                "size_mb": round(file.stat().st_size / 1048576, 2),
-                "width": info.get("width"),
-                "height": info.get("height"),
-                "codec": info.get("codec_name")
+                "size_mb": round(
+                    file.stat().st_size / 1048576, 2
+                ),
+                **info
             })
 
     if result["timeout"]:
         status = "TIMEOUT"
+
     elif verified:
         status = "PASS"
+
     elif files:
         status = "PARTIAL"
+
     else:
         status = "FAIL"
+
+    error = ""
+
+    if status != "PASS":
+        error = (
+            result["stderr"] or result["stdout"]
+        )[-6000:]
 
     return {
         "engine": engine,
         "status": status,
         "duration_seconds": result["duration"],
         "files": verified,
-        "error": (
-            result["stderr"] or result["stdout"]
-        )[-6000:] if status != "PASS" else ""
+        "error": error
     }
 
 
 def skipped(engine, reason):
+
     return {
         "engine": engine,
         "status": "SKIPPED",
@@ -165,20 +252,85 @@ def skipped(engine, reason):
     }
 
 
+# ==========================================
+# URL VALIDATION / FACEBOOK REDIRECT
+# ==========================================
+
+def valid_url(url):
+
+    try:
+        parsed = urlparse(url)
+
+        return (
+            parsed.scheme in ("http", "https")
+            and bool(parsed.netloc)
+        )
+
+    except Exception:
+        return False
+
+
+def resolve_url(url):
+
+    if not valid_url(url):
+        return url
+
+    try:
+
+        response = requests.get(
+            url,
+            allow_redirects=True,
+            timeout=20,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (X11; Linux x86_64) "
+                    "AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) "
+                    "Chrome/131.0 Safari/537.36"
+                )
+            }
+        )
+
+        final_url = response.url
+        response.close()
+
+        return final_url or url
+
+    except requests.RequestException:
+        return url
+
+
+# ==========================================
+# LUX ENGINE
+# ==========================================
+
 def test_lux(url, folder):
+
     folder.mkdir(parents=True, exist_ok=True)
 
     result = run_command([
         "lux",
         "-o", str(folder),
         url
-    ])
+    ], timeout=TIMEOUT)
 
     return finish_engine("Lux", folder, result)
 
 
-def test_streamlink(url, folder):
+# ==========================================
+# STREAMLINK ENGINE
+# ==========================================
+
+def test_streamlink(url, folder, platform):
+
     folder.mkdir(parents=True, exist_ok=True)
+
+    if platform == "Instagram":
+
+        return skipped(
+            "Streamlink",
+            "Instagram is tested with gallery-dl."
+        )
 
     check = run_command([
         "streamlink",
@@ -187,112 +339,265 @@ def test_streamlink(url, folder):
     ], timeout=45)
 
     if check["returncode"] != 0:
+
         save_log(folder, check)
+
         return skipped(
             "Streamlink",
-            "No installed Streamlink plugin can handle this URL. See engine.log."
+            "No matching Streamlink plugin."
         )
 
-    output = folder / "streamlink.ts"
+    output = folder / "best-quality.ts"
 
     result = run_command([
         "streamlink",
+        "--retry-streams", "3",
+        "--retry-max", "3",
+        "--retry-open", "2",
         url,
-        "1080p,best",
+        "best",
         "--output", str(output)
-    ])
+    ], timeout=TIMEOUT)
 
-    return finish_engine("Streamlink", folder, result)
+    return finish_engine(
+        "Streamlink", folder, result
+    )
 
+
+# ==========================================
+# GALLERY-DL ENGINE
+# ==========================================
 
 def test_gallery(url, folder, platform):
+
     folder.mkdir(parents=True, exist_ok=True)
 
-    host = urlparse(url).netloc.lower()
+    if platform != "Instagram":
 
-    if "youtube.com" in host or "youtu.be" in host:
         return skipped(
             "gallery-dl",
-            "YouTube URL is not supported by this gallery-dl test."
+            "This test uses gallery-dl for Instagram."
         )
 
-    result = run_command([
+    command = [
         "gallery-dl",
-        "--directory", str(folder),
-        url
-    ])
+        "--directory", str(folder)
+    ]
 
-    return finish_engine("gallery-dl", folder, result)
+    cookie_file = None
 
+    encoded = os.getenv(
+        "INSTAGRAM_COOKIES_B64", ""
+    ).strip()
+
+    try:
+
+        if encoded:
+
+            cookie_data = base64.b64decode(
+                encoded,
+                validate=True
+            )
+
+            with tempfile.NamedTemporaryFile(
+                prefix="premx-instagram-",
+                suffix=".txt",
+                delete=False
+            ) as temp:
+
+                temp.write(cookie_data)
+                cookie_file = Path(temp.name)
+
+            command.extend([
+                "--cookies",
+                str(cookie_file)
+            ])
+
+        command.append(url)
+
+        result = run_command(
+            command,
+            timeout=TIMEOUT
+        )
+
+    except Exception as exc:
+
+        result = {
+            "returncode": -1,
+            "stdout": "",
+            "stderr": str(exc),
+            "duration": 0,
+            "timeout": False
+        }
+
+    finally:
+
+        if cookie_file and cookie_file.exists():
+            cookie_file.unlink()
+
+    return finish_engine(
+        "gallery-dl", folder, result
+    )
+
+
+# ==========================================
+# FFMPEG DIRECT MEDIA ENGINE
+# ==========================================
 
 def test_ffmpeg(url, folder):
+
     folder.mkdir(parents=True, exist_ok=True)
 
+    if not valid_url(url):
+
+        return skipped(
+            "FFmpeg",
+            "Invalid direct media URL."
+        )
+
     path = urlparse(url).path.lower()
+
     allowed = (
-        ".mp4", ".m3u8", ".ts", ".mkv",
-        ".webm", ".mov", ".mpd"
+        ".mp4", ".m3u8", ".ts",
+        ".mkv", ".webm", ".mov", ".mpd"
     )
 
     if not any(path.endswith(ext) for ext in allowed):
+
         return skipped(
             "FFmpeg",
-            "Not a recognized direct media URL. Page URLs are not supported."
+            "Page URL supplied. Direct media URL required."
         )
 
-    output = folder / "ffmpeg-test.mp4"
+    output = folder / "direct-best.mp4"
 
     result = run_command([
         "ffmpeg",
         "-y",
         "-nostdin",
-        "-rw_timeout", "15000000",
+        "-hide_banner",
+        "-loglevel", "warning",
+        "-rw_timeout", "20000000",
         "-i", url,
         "-map", "0:v:0?",
         "-map", "0:a:0?",
         "-c", "copy",
         "-movflags", "+faststart",
         str(output)
-    ])
+    ], timeout=TIMEOUT)
 
-    return finish_engine("FFmpeg", folder, result)
+    return finish_engine(
+        "FFmpeg", folder, result
+    )
 
 
-def test_platform(platform, url):
-    print(f"\nTesting {platform}: {url}")
+# ==========================================
+# PLATFORM TEST ROUTING
+# ==========================================
 
-    if not url:
+def test_platform(platform, original_url):
+
+    print(f"\nTesting {platform}")
+
+    if not original_url:
+
         REPORT["results"][platform] = [{
             "engine": "ALL",
             "status": "SKIPPED",
             "error": "URL not provided"
         }]
+
         return
 
-    safe_name = platform.lower()
+    if not valid_url(original_url):
+
+        REPORT["results"][platform] = [{
+            "engine": "ALL",
+            "status": "FAIL",
+            "error": "Invalid URL"
+        }]
+
+        return
+
+    url = original_url
+
+    if platform == "Facebook":
+
+        url = resolve_url(original_url)
+
+    root = BASE / platform.lower()
+
+    if platform == "YouTube":
+
+        engines = [
+            ("Lux", lambda: test_lux(
+                url, root / "lux"
+            )),
+            ("Streamlink", lambda: test_streamlink(
+                url, root / "streamlink", platform
+            )),
+            ("gallery-dl", lambda: skipped(
+                "gallery-dl",
+                "YouTube is not tested by gallery-dl."
+            )),
+            ("FFmpeg", lambda: test_ffmpeg(
+                url, root / "ffmpeg"
+            ))
+        ]
+
+    elif platform == "Instagram":
+
+        engines = [
+            ("gallery-dl", lambda: test_gallery(
+                url, root / "gallery-dl", platform
+            )),
+            ("Lux", lambda: test_lux(
+                url, root / "lux"
+            )),
+            ("Streamlink", lambda: test_streamlink(
+                url, root / "streamlink", platform
+            )),
+            ("FFmpeg", lambda: test_ffmpeg(
+                url, root / "ffmpeg"
+            ))
+        ]
+
+    elif platform == "Facebook":
+
+        engines = [
+            ("Streamlink", lambda: test_streamlink(
+                url, root / "streamlink", platform
+            )),
+            ("Lux", lambda: test_lux(
+                url, root / "lux"
+            )),
+            ("gallery-dl", lambda: test_gallery(
+                url, root / "gallery-dl", platform
+            )),
+            ("FFmpeg", lambda: test_ffmpeg(
+                url, root / "ffmpeg"
+            ))
+        ]
+
+    else:
+
+        engines = [
+            ("FFmpeg", lambda: test_ffmpeg(
+                url, root / "ffmpeg"
+            ))
+        ]
+
     results = []
 
-    engines = [
-        ("Lux", lambda: test_lux(
-            url, BASE / safe_name / "lux"
-        )),
-        ("Streamlink", lambda: test_streamlink(
-            url, BASE / safe_name / "streamlink"
-        )),
-        ("gallery-dl", lambda: test_gallery(
-            url, BASE / safe_name / "gallery-dl", platform
-        )),
-        ("FFmpeg", lambda: test_ffmpeg(
-            url, BASE / safe_name / "ffmpeg"
-        ))
-    ]
-
     for name, action in engines:
-        print(f"  -> {name}")
+
+        print(f"\n[{platform}] Testing {name}")
 
         try:
             result = action()
+
         except Exception as exc:
+
             result = {
                 "engine": name,
                 "status": "FAIL",
@@ -300,43 +605,81 @@ def test_platform(platform, url):
             }
 
         results.append(result)
-        print(f"     {result['status']}")
+
+        print(
+            f"[{platform}] {name}: "
+            f"{result['status']}"
+        )
 
     REPORT["results"][platform] = results
 
 
+# ==========================================
+# MAIN
+# ==========================================
+
 def main():
+
     for platform, url in URLS.items():
+
         test_platform(platform, url)
 
     report_path = BASE / "report.json"
+
     report_path.write_text(
         json.dumps(REPORT, indent=2),
         encoding="utf-8"
     )
 
-    print("\n========== PREMX TEST REPORT ==========")
-    print(json.dumps(REPORT, indent=2))
-    print("\nReport saved:", report_path)
+    print("\n========== PREMX REPORT ==========")
 
-    try:
-        summary = ["## Premx Smart Downloader Test"]
-        for platform, results in REPORT["results"].items():
-            summary.append(f"\n### {platform}")
+    print(
+        json.dumps(REPORT, indent=2)
+    )
 
-            for item in results:
+    print(
+        f"\nReport saved: {report_path}"
+    )
+
+    summary = [
+        "## Premx Smart Downloader v3.0",
+        "",
+        "**Quality:** Best available",
+        "**yt-dlp:** Disabled",
+        ""
+    ]
+
+    for platform, results in REPORT["results"].items():
+
+        summary.append(f"### {platform}")
+
+        for item in results:
+
+            summary.append(
+                f"- {item['engine']}: "
+                f"**{item['status']}**"
+            )
+
+            for file in item.get("files", []):
+
                 summary.append(
-                    f"- **{item['engine']}**: {item['status']}"
+                    f"  - {file['resolution']} "
+                    f"({file['size_mb']} MB)"
                 )
 
-        github_summary = os.getenv("GITHUB_STEP_SUMMARY")
+    github_summary = os.getenv(
+        "GITHUB_STEP_SUMMARY"
+    )
 
-        if github_summary:
-            with open(github_summary, "a", encoding="utf-8") as f:
-                f.write("\n".join(summary) + "\n")
+    if github_summary:
 
-    except Exception:
-        pass
+        with open(
+            github_summary,
+            "a",
+            encoding="utf-8"
+        ) as file:
+
+            file.write("\n".join(summary) + "\n")
 
 
 if __name__ == "__main__":
