@@ -5,15 +5,15 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 47.42
+        "view_share_percentage": 46.9
     },
     {
         "rank": 2,
         "game_name": "codModernWarfare4",
-        "total_views": 1076,
+        "total_views": 1122,
         "uploaded_videos": 23,
-        "avg_views_per_video": 46,
-        "view_share_percentage": 21.62
+        "avg_views_per_video": 48,
+        "view_share_percentage": 22.3
     },
     {
         "rank": 3,
@@ -21,7 +21,7 @@
         "total_views": 540,
         "uploaded_videos": 52,
         "avg_views_per_video": 10,
-        "view_share_percentage": 10.85
+        "view_share_percentage": 10.73
     },
     {
         "rank": 4,
@@ -29,23 +29,23 @@
         "total_views": 440,
         "uploaded_videos": 56,
         "avg_views_per_video": 7,
-        "view_share_percentage": 8.84
+        "view_share_percentage": 8.74
     },
     {
         "rank": 5,
+        "game_name": "captainpricecod",
+        "total_views": 230,
+        "uploaded_videos": 1,
+        "avg_views_per_video": 230,
+        "view_share_percentage": 4.57
+    },
+    {
+        "rank": 6,
         "game_name": "ghostandela",
         "total_views": 230,
         "uploaded_videos": 62,
         "avg_views_per_video": 3,
-        "view_share_percentage": 4.62
-    },
-    {
-        "rank": 6,
-        "game_name": "captainpricecod",
-        "total_views": 221,
-        "uploaded_videos": 1,
-        "avg_views_per_video": 221,
-        "view_share_percentage": 4.44
+        "view_share_percentage": 4.57
     },
     {
         "rank": 7,
@@ -53,7 +53,7 @@
         "total_views": 110,
         "uploaded_videos": 0,
         "avg_views_per_video": 0,
-        "view_share_percentage": 2.21
+        "view_share_percentage": 2.19
     },
     {
         "rank": 8,
@@ -83,7 +83,7 @@
         "rank": 11,
         "game_name": "ModernWarfare4DMZ",
         "total_views": 0,
-        "uploaded_videos": 24,
+        "uploaded_videos": 25,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },
