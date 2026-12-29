@@ -1,48 +1,39 @@
 
 import os
-import re
 import json
+import time
 import shutil
 import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
-ROOT = Path("test-output")
-ROOT.mkdir(exist_ok=True)
+BASE = Path("test-output")
+BASE.mkdir(exist_ok=True)
 
-VIDEO_EXT = {
-    ".mp4", ".mkv", ".webm", ".mov", ".ts", ".m4v", ".flv"
+TIMEOUT = 240
+REPORT = {
+    "project": "Premx Smart Downloader",
+    "mode": "TEST",
+    "quality_target": "1080p",
+    "yt_dlp": "DISABLED",
+    "results": {}
 }
 
-TESTS = {
+URLS = {
     "YouTube": os.getenv("YOUTUBE_URL", "").strip(),
     "Instagram": os.getenv("INSTAGRAM_URL", "").strip(),
     "Facebook": os.getenv("FACEBOOK_URL", "").strip(),
+    "Direct": os.getenv("DIRECT_URL", "").strip()
 }
 
-def safe_host(url):
-    try:
-        return urlparse(url).hostname or "unknown"
-    except Exception:
-        return "unknown"
+VIDEO_EXTENSIONS = {
+    ".mp4", ".mkv", ".webm", ".mov", ".m4v", ".ts"
+}
 
-def valid_url(url):
-    p = urlparse(url)
-    return p.scheme in ("http", "https") and bool(p.hostname)
 
-def find_videos(folder):
-    return [
-        f for f in Path(folder).rglob("*")
-        if f.is_file()
-        and f.suffix.lower() in VIDEO_EXT
-        and f.stat().st_size > 2048
-    ]
+def run_command(command, timeout=TIMEOUT):
+    start = time.time()
 
-def run_engine(name, command, folder, timeout=180):
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-
-    print(f"\n[TEST] {name}")
     try:
         result = subprocess.run(
             command,
@@ -51,169 +42,302 @@ def run_engine(name, command, folder, timeout=180):
             timeout=timeout
         )
 
-        videos = find_videos(folder)
-
-        if result.returncode == 0 and videos:
-            size = sum(f.stat().st_size for f in videos)
-            return {
-                "engine": name,
-                "status": "PASS",
-                "files": [f.name for f in videos],
-                "bytes": size
-            }
-
-        error = (result.stderr or result.stdout or "No video output")
         return {
-            "engine": name,
-            "status": "FAIL",
-            "error": error[-1200:]
+            "returncode": result.returncode,
+            "stdout": result.stdout or "",
+            "stderr": result.stderr or "",
+            "duration": round(time.time() - start, 2),
+            "timeout": False
         }
 
-    except subprocess.TimeoutExpired:
-        videos = find_videos(folder)
-        if videos:
-            return {
-                "engine": name,
-                "status": "PARTIAL",
-                "files": [f.name for f in videos],
-                "note": "Timeout; partial output found"
-            }
+    except subprocess.TimeoutExpired as exc:
         return {
-            "engine": name,
-            "status": "TIMEOUT"
+            "returncode": -1,
+            "stdout": str(exc.stdout or ""),
+            "stderr": str(exc.stderr or ""),
+            "duration": round(time.time() - start, 2),
+            "timeout": True
         }
 
-    except Exception as e:
+    except Exception as exc:
         return {
-            "engine": name,
-            "status": "ERROR",
-            "error": str(e)
+            "returncode": -1,
+            "stdout": "",
+            "stderr": str(exc),
+            "duration": round(time.time() - start, 2),
+            "timeout": False
         }
 
-def test_url(platform, url):
-    results = []
+
+def save_log(folder, result):
+    folder.mkdir(parents=True, exist_ok=True)
+
+    log = (
+        "STDOUT:\n" + result["stdout"] +
+        "\n\nSTDERR:\n" + result["stderr"]
+    )
+
+    (folder / "engine.log").write_text(
+        log, encoding="utf-8"
+    )
+
+
+def find_media(folder):
+    files = []
+
+    for path in folder.rglob("*"):
+        if path.is_file() and path.suffix.lower() in VIDEO_EXTENSIONS:
+            if path.stat().st_size > 2048:
+                files.append(path)
+
+    return files
+
+
+def verify_video(path):
+    result = run_command([
+        "ffprobe",
+        "-v", "error",
+        "-select_streams", "v:0",
+        "-show_entries", "stream=codec_name,width,height",
+        "-of", "json",
+        str(path)
+    ], timeout=30)
+
+    if result["returncode"] != 0:
+        return None
+
+    try:
+        data = json.loads(result["stdout"])
+        streams = data.get("streams", [])
+
+        if not streams:
+            return None
+
+        return streams[0]
+
+    except Exception:
+        return None
+
+
+def finish_engine(engine, folder, result):
+    save_log(folder, result)
+    files = find_media(folder)
+
+    verified = []
+
+    for file in files:
+        info = verify_video(file)
+
+        if info:
+            verified.append({
+                "file": str(file),
+                "size_mb": round(file.stat().st_size / 1048576, 2),
+                "width": info.get("width"),
+                "height": info.get("height"),
+                "codec": info.get("codec_name")
+            })
+
+    if result["timeout"]:
+        status = "TIMEOUT"
+    elif verified:
+        status = "PASS"
+    elif files:
+        status = "PARTIAL"
+    else:
+        status = "FAIL"
+
+    return {
+        "engine": engine,
+        "status": status,
+        "duration_seconds": result["duration"],
+        "files": verified,
+        "error": (
+            result["stderr"] or result["stdout"]
+        )[-6000:] if status != "PASS" else ""
+    }
+
+
+def skipped(engine, reason):
+    return {
+        "engine": engine,
+        "status": "SKIPPED",
+        "error": reason
+    }
+
+
+def test_lux(url, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+
+    result = run_command([
+        "lux",
+        "-o", str(folder),
+        url
+    ])
+
+    return finish_engine("Lux", folder, result)
+
+
+def test_streamlink(url, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+
+    check = run_command([
+        "streamlink",
+        "--can-handle-url",
+        url
+    ], timeout=45)
+
+    if check["returncode"] != 0:
+        save_log(folder, check)
+        return skipped(
+            "Streamlink",
+            "No installed Streamlink plugin can handle this URL. See engine.log."
+        )
+
+    output = folder / "streamlink.ts"
+
+    result = run_command([
+        "streamlink",
+        url,
+        "1080p,best",
+        "--output", str(output)
+    ])
+
+    return finish_engine("Streamlink", folder, result)
+
+
+def test_gallery(url, folder, platform):
+    folder.mkdir(parents=True, exist_ok=True)
+
+    host = urlparse(url).netloc.lower()
+
+    if "youtube.com" in host or "youtu.be" in host:
+        return skipped(
+            "gallery-dl",
+            "YouTube URL is not supported by this gallery-dl test."
+        )
+
+    result = run_command([
+        "gallery-dl",
+        "--directory", str(folder),
+        url
+    ])
+
+    return finish_engine("gallery-dl", folder, result)
+
+
+def test_ffmpeg(url, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+
+    path = urlparse(url).path.lower()
+    allowed = (
+        ".mp4", ".m3u8", ".ts", ".mkv",
+        ".webm", ".mov", ".mpd"
+    )
+
+    if not any(path.endswith(ext) for ext in allowed):
+        return skipped(
+            "FFmpeg",
+            "Not a recognized direct media URL. Page URLs are not supported."
+        )
+
+    output = folder / "ffmpeg-test.mp4"
+
+    result = run_command([
+        "ffmpeg",
+        "-y",
+        "-nostdin",
+        "-rw_timeout", "15000000",
+        "-i", url,
+        "-map", "0:v:0?",
+        "-map", "0:a:0?",
+        "-c", "copy",
+        "-movflags", "+faststart",
+        str(output)
+    ])
+
+    return finish_engine("FFmpeg", folder, result)
+
+
+def test_platform(platform, url):
+    print(f"\nTesting {platform}: {url}")
 
     if not url:
-        return [{
+        REPORT["results"][platform] = [{
             "engine": "ALL",
             "status": "SKIPPED",
             "error": "URL not provided"
         }]
+        return
 
-    if not valid_url(url):
-        return [{
-            "engine": "ALL",
-            "status": "INVALID",
-            "error": "Invalid HTTP/HTTPS URL"
-        }]
+    safe_name = platform.lower()
+    results = []
 
-    print(f"\n{'=' * 45}")
-    print(f"PLATFORM: {platform} | HOST: {safe_host(url)}")
-    print(f"{'=' * 45}")
+    engines = [
+        ("Lux", lambda: test_lux(
+            url, BASE / safe_name / "lux"
+        )),
+        ("Streamlink", lambda: test_streamlink(
+            url, BASE / safe_name / "streamlink"
+        )),
+        ("gallery-dl", lambda: test_gallery(
+            url, BASE / safe_name / "gallery-dl", platform
+        )),
+        ("FFmpeg", lambda: test_ffmpeg(
+            url, BASE / safe_name / "ffmpeg"
+        ))
+    ]
 
-    base = ROOT / platform.lower()
+    for name, action in engines:
+        print(f"  -> {name}")
 
-    # 1. LUX
-    results.append(run_engine(
-        "Lux",
-        ["lux", "-o", str(base / "lux"), url],
-        base / "lux"
-    ))
+        try:
+            result = action()
+        except Exception as exc:
+            result = {
+                "engine": name,
+                "status": "FAIL",
+                "error": str(exc)
+            }
 
-    # 2. STREAMLINK
-    results.append(run_engine(
-        "Streamlink",
-        [
-            "streamlink",
-            "--force",
-            "--output", str(base / "streamlink.ts"),
-            url,
-            "1080p,best"
-        ],
-        base / "streamlink"
-    ))
+        results.append(result)
+        print(f"     {result['status']}")
 
-    # 3. GALLERY-DL
-    results.append(run_engine(
-        "gallery-dl",
-        [
-            "gallery-dl",
-            "--directory", str(base / "gallery-dl"),
-            "--no-input",
-            url
-        ],
-        base / "gallery-dl"
-    ))
+    REPORT["results"][platform] = results
 
-    # 4. FFMPEG - direct media URLs only
-    path = urlparse(url).path.lower()
-    is_direct = any(
-        path.endswith(ext)
-        for ext in (".mp4", ".m3u8", ".ts", ".mkv", ".webm", ".mpd")
+
+def main():
+    for platform, url in URLS.items():
+        test_platform(platform, url)
+
+    report_path = BASE / "report.json"
+    report_path.write_text(
+        json.dumps(REPORT, indent=2),
+        encoding="utf-8"
     )
 
-    if is_direct:
-        results.append(run_engine(
-            "FFmpeg",
-            [
-                "ffmpeg", "-y",
-                "-i", url,
-                "-t", "30",
-                "-map", "0:v:0",
-                "-map", "0:a?",
-                "-c", "copy",
-                str(base / "ffmpeg-test.mp4")
-            ],
-            base / "ffmpeg",
-            timeout=120
-        ))
-    else:
-        results.append({
-            "engine": "FFmpeg",
-            "status": "SKIPPED",
-            "error": "Page URL supplied, not a direct media URL"
-        })
+    print("\n========== PREMX TEST REPORT ==========")
+    print(json.dumps(REPORT, indent=2))
+    print("\nReport saved:", report_path)
 
-    return results
+    try:
+        summary = ["## Premx Smart Downloader Test"]
+        for platform, results in REPORT["results"].items():
+            summary.append(f"\n### {platform}")
 
-all_results = {}
+            for item in results:
+                summary.append(
+                    f"- **{item['engine']}**: {item['status']}"
+                )
 
-for platform, url in TESTS.items():
-    all_results[platform] = test_url(platform, url)
+        github_summary = os.getenv("GITHUB_STEP_SUMMARY")
 
-report = {
-    "project": "Premx Smart Downloader",
-    "mode": "TEST",
-    "quality_target": "1080p",
-    "yt_dlp": "DISABLED",
-    "results": all_results
-}
+        if github_summary:
+            with open(github_summary, "a", encoding="utf-8") as f:
+                f.write("\n".join(summary) + "\n")
 
-report_path = ROOT / "report.json"
-report_path.write_text(
-    json.dumps(report, indent=2),
-    encoding="utf-8"
-)
+    except Exception:
+        pass
 
-lines = [
-    "# Premx Downloader Test Report",
-    "",
-    "| Platform | Engine | Result |",
-    "|---|---|---|"
-]
 
-for platform, items in all_results.items():
-    for item in items:
-        lines.append(
-            f"| {platform} | {item['engine']} | {item['status']} |"
-        )
-
-summary = "\n".join(lines)
-print("\n" + summary)
-
-summary_path = os.getenv("GITHUB_STEP_SUMMARY")
-if summary_path:
-    with open(summary_path, "a", encoding="utf-8") as f:
-        f.write(summary + "\n")
-
-print("\nTEST COMPLETED")
+if __name__ == "__main__":
+    main()
