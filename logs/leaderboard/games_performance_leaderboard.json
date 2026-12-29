@@ -5,15 +5,15 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 44.1
+        "view_share_percentage": 44.09
     },
     {
         "rank": 2,
         "game_name": "codModernWarfare4",
-        "total_views": 1231,
+        "total_views": 1232,
         "uploaded_videos": 26,
         "avg_views_per_video": 47,
-        "view_share_percentage": 23.01
+        "view_share_percentage": 23.02
     },
     {
         "rank": 3,
@@ -50,10 +50,10 @@
     {
         "rank": 7,
         "game_name": "callofdutymw4",
-        "total_views": 208,
+        "total_views": 209,
         "uploaded_videos": 4,
         "avg_views_per_video": 52,
-        "view_share_percentage": 3.89
+        "view_share_percentage": 3.9
     },
     {
         "rank": 8,
@@ -61,7 +61,7 @@
         "total_views": 110,
         "uploaded_videos": 0,
         "avg_views_per_video": 0,
-        "view_share_percentage": 2.06
+        "view_share_percentage": 2.05
     },
     {
         "rank": 9,
@@ -91,7 +91,7 @@
         "rank": 12,
         "game_name": "ModernWarfare4DMZ",
         "total_views": 0,
-        "uploaded_videos": 27,
+        "uploaded_videos": 28,
         "avg_views_per_video": 0,
         "view_share_percentage": 0.0
     },

@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 21 | **Last Updated:** 2026-12-30 01:10:05 AM IST
+**Total Videos:** 21 | **Last Updated:** 2026-12-30 01:11:47 AM IST
 
 ---
 
@@ -14,7 +14,7 @@
 | Posted (FB or IG) | 2 / 21 |
 | FB Posted | 2 / 21 |
 | IG Posted | 1 / 21 |
-| Total FB Views | **158** |
+| Total FB Views | **159** |
 | Total IG Views | **50** |
 
 ---
@@ -23,7 +23,7 @@
 
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
-| 1 | He Pulled A Knife In The Snow 😳🔪  #videogames #gamingcommunity #gaming #callofdutymw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1845624360052448/) | 158 | [🟣 IG](https://www.instagram.com/reel/DhiMmYTxv60/) | 50 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw42.mp4) |
+| 1 | He Pulled A Knife In The Snow 😳🔪  #videogames #gamingcommunity #gaming #callofdutymw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1845624360052448/) | 159 | [🟣 IG](https://www.instagram.com/reel/DhiMmYTxv60/) | 50 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw42.mp4) |
 | 2 | callofdutymw424 | [🔵 FB](https://www.facebook.com/18112515710342551) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw424.mp4) |
 | 3 | callofdutymw426 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw426.mp4) |
 | 4 | callofdutymw425 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw425.mp4) |
