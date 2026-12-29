@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 5 | **Last Updated:** 2026-12-29 06:38:43 PM IST
+**Total Videos:** 4 | **Last Updated:** 2026-12-29 06:40:15 PM IST
 
 ---
 
@@ -10,10 +10,10 @@
 
 | Metric | Value |
 |---|---|
-| Total Videos | **5** |
-| Posted (FB or IG) | 2 / 5 |
-| FB Posted | 1 / 5 |
-| IG Posted | 1 / 5 |
+| Total Videos | **4** |
+| Posted (FB or IG) | 2 / 4 |
+| FB Posted | 1 / 4 |
+| IG Posted | 1 / 4 |
 | Total FB Views | **0** |
 | Total IG Views | **0** |
 
@@ -26,5 +26,4 @@
 | 1 | 3 Enemies Ambushed Him In Dark Tunnel 🔫😳  #videogames #gamingcommunity #gaming #modernwarfare4dmz #g | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/Dha4knkuVio/) | 0 | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_9.mp4) |
 | 2 | ModernWarfare4DMZ 9 | [🔵 FB](https://www.facebook.com/18132138368294443) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_9.mp4) |
 | 3 | ModernWarfare4DMZ_15 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_15.mp4) |
-| 4 | ModernWarfare4DMZ_13 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_13.mp4) |
-| 5 | ModernWarfare4DMZ_2 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_2.mp4) |
+| 4 | ModernWarfare4DMZ_2 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/v1.0.112/ModernWarfare4DMZ_2.mp4) |
