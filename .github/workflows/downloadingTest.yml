@@ -21,6 +21,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FLASHDATA_API_BASE: https://api.flashdata.dev/v2
+
 jobs:
   download:
     runs-on: ubuntu-latest
@@ -79,6 +82,7 @@ jobs:
       - name: Submit FlashData download job
         shell: bash
         env:
+          FLASHDATA_API_BASE: ${{ vars.FLASHDATA_API_URL || env.FLASHDATA_API_BASE }}
           FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
           FLASHDATA_STORAGE_TYPE: ${{ secrets.FLASHDATA_STORAGE_TYPE }}
           FLASHDATA_STORAGE_BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
@@ -91,6 +95,7 @@ jobs:
           QUALITY: ${{ inputs.quality }}
         run: |
           set -euo pipefail
+          API_BASE="${FLASHDATA_API_BASE%/}"
           PAYLOAD=$(jq -n \
             --arg video_id "$VIDEO_ID" \
             --arg video_url "$VIDEO_URL" \
@@ -115,7 +120,7 @@ jobs:
               }
             }')
 
-          curl -fsS -X POST "https://api.flashdata.app/v1/jobs" \
+          curl -fsS -X POST "${API_BASE}/jobs" \
             -H "Authorization: Bearer ${FLASHDATA_API_KEY}" \
             -H "Content-Type: application/json" \
             -d "$PAYLOAD" \
@@ -132,11 +137,13 @@ jobs:
       - name: Poll job status until completed
         shell: bash
         env:
+          FLASHDATA_API_BASE: ${{ vars.FLASHDATA_API_URL || env.FLASHDATA_API_BASE }}
           FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
         run: |
           set -euo pipefail
+          API_BASE="${FLASHDATA_API_BASE%/}"
           for i in $(seq 1 60); do
-            curl -fsS "https://api.flashdata.app/v1/jobs/${JOB_ID}" \
+            curl -fsS "${API_BASE}/jobs/${JOB_ID}" \
               -H "Authorization: Bearer ${FLASHDATA_API_KEY}" \
               -o job_status.json
 
@@ -156,10 +163,12 @@ jobs:
       - name: Fetch result manifest JSON
         shell: bash
         env:
+          FLASHDATA_API_BASE: ${{ vars.FLASHDATA_API_URL || env.FLASHDATA_API_BASE }}
           FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
         run: |
           set -euo pipefail
-          curl -fsS "https://api.flashdata.app/v1/jobs/${JOB_ID}/result" \
+          API_BASE="${FLASHDATA_API_BASE%/}"
+          curl -fsS "${API_BASE}/jobs/${JOB_ID}/result" \
             -H "Authorization: Bearer ${FLASHDATA_API_KEY}" \
             -o result_manifest.json || cp job_status.json result_manifest.json
           cat result_manifest.json
