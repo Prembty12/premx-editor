@@ -40,25 +40,25 @@ jobs:
           : "${FLASHDATA_R2_ENDPOINT:?Missing FLASHDATA_R2_ENDPOINT}"
           : "${FLASHDATA_STORAGE_TYPE:?Missing FLASHDATA_STORAGE_TYPE}"
 
-          extract_video_id() {
-            local raw="$1"
-            raw="${raw%%#*}"
-            if [[ "$raw" =~ ^[A-Za-z0-9_-]{11}$ ]]; then
-              printf '%s\n' "$raw"
-              return 0
-            fi
-            if [[ "$raw" =~ [?&]v=([A-Za-z0-9_-]{11}) ]]; then
-              printf '%s\n' "${BASH_REMATCH[1]}"
-              return 0
-            fi
-            if [[ "$raw" =~ (youtu\.be/|/shorts/|/live/|/embed/|/v/)([A-Za-z0-9_-]{11}) ]]; then
-              printf '%s\n' "${BASH_REMATCH[2]}"
-              return 0
-            fi
-            return 1
-          }
-
-          VIDEO_ID=$(extract_video_id "$YT_INPUT") || {
+          VIDEO_ID=$(python3 - <<'PY' "$YT_INPUT"
+          import re, sys
+          raw = sys.argv[1].strip().split("#", 1)[0]
+          if re.fullmatch(r"[A-Za-z0-9_-]{11}", raw):
+              print(raw)
+              sys.exit(0)
+          patterns = [
+              r"[?&]v=([A-Za-z0-9_-]{11})",
+              r"youtu\.be/([A-Za-z0-9_-]{11})",
+              r"/(?:shorts|live|embed|v)/([A-Za-z0-9_-]{11})",
+          ]
+          for p in patterns:
+              m = re.search(p, raw)
+              if m:
+                  print(m.group(1))
+                  sys.exit(0)
+          sys.exit(1)
+          PY
+          ) || {
             printf 'Invalid YouTube URL or Video ID: %s\n' "$YT_INPUT" >&2
             exit 1
           }
