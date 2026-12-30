@@ -1,12 +1,15 @@
 name: Flashdata YouTube Download to B2
 
 on:
+  schedule:
+    # GitHub Actions cron does not support 9.5 directly; adjust UTC slots as needed
+    - cron: "30 0,10,19 * * *"
   workflow_dispatch:
     inputs:
-      video_id:
-        description: "YouTube Video ID"
+      youtube_url_or_id:
+        description: "YouTube URL (watch, youtu.be, shorts, live) or Video ID"
         required: true
-        default: "FUfGcZ092b0"
+        default: "https://youtu.be/FUfGcZ092b0"
       video_quality:
         description: "Video Quality"
         required: true
@@ -24,8 +27,8 @@ jobs:
           FLASHDATA_STORAGE_BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
           FLASHDATA_R2_ENDPOINT: ${{ secrets.FLASHDATA_R2_ENDPOINT }}
           FLASHDATA_STORAGE_TYPE: ${{ secrets.FLASHDATA_STORAGE_TYPE }}
-          VIDEO_ID: ${{ inputs.video_id }}
-          VIDEO_QUALITY: ${{ inputs.video_quality }}
+          YT_INPUT: ${{ inputs.youtube_url_or_id || 'FUfGcZ092b0' }}
+          VIDEO_QUALITY: ${{ inputs.video_quality || '<=720' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -37,9 +40,36 @@ jobs:
           : "${FLASHDATA_R2_ENDPOINT:?Missing FLASHDATA_R2_ENDPOINT}"
           : "${FLASHDATA_STORAGE_TYPE:?Missing FLASHDATA_STORAGE_TYPE}"
 
+          extract_video_id() {
+            local raw="$1"
+            raw="${raw%%#*}"
+            if [[ "$raw" =~ ^[A-Za-z0-9_-]{11}$ ]]; then
+              printf '%s\n' "$raw"
+              return 0
+            fi
+            if [[ "$raw" =~ [?&]v=([A-Za-z0-9_-]{11}) ]]; then
+              printf '%s\n' "${BASH_REMATCH[1]}"
+              return 0
+            fi
+            if [[ "$raw" =~ (youtu\.be/|/shorts/|/live/|/embed/|/v/)([A-Za-z0-9_-]{11}) ]]; then
+              printf '%s\n' "${BASH_REMATCH[2]}"
+              return 0
+            fi
+            return 1
+          }
+
+          VIDEO_ID=$(extract_video_id "$YT_INPUT") || {
+            printf 'Invalid YouTube URL or Video ID: %s\n' "$YT_INPUT" >&2
+            exit 1
+          }
+          printf 'Extracted VIDEO_ID: %s\n' "$VIDEO_ID"
+
           b2_region="${FLASHDATA_R2_ENDPOINT#https://s3.}"
           b2_region="${b2_region%.backblazeb2.com}"
           [[ -n "$b2_region" && "$b2_region" != "$FLASHDATA_R2_ENDPOINT" ]] || b2_region="us-east-005"
+
+          WORKDIR="$(mktemp -d)"
+          export WORKDIR
 
           payload=$(jq -n \
             --arg video_id "$VIDEO_ID" \
@@ -113,3 +143,10 @@ jobs:
             done
             (( finished == 1 )) || { printf 'Still running: %s\n' "$id" >&2; exit 1; }
           done < <(jq -c 'if has("queries") then .queries[] else . end' <<<"$submission")
+
+      - name: Cleanup runner temp files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "${WORKDIR:-/tmp/flashdata_work}" /tmp/flashdata_* || true
+          echo "Runner cleanup done."
