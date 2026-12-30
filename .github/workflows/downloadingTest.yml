@@ -122,6 +122,9 @@ jobs:
               state=$(jq -r '.job.status // .status // empty' <<<"$status")
 
               if [[ "$state" == "completed" ]]; then
+                printf 'Storage/Job summary:\n'
+                jq '{status: (.job.status // .status), storage: (.job.storage // .storage // null), result: (.job.result // .result // null)}' <<<"$status"
+
                 if [[ "$source" == "youtube_download" ]] && jq -e '.job.result // .result // null | . != null' <<<"$status" >/dev/null; then
                   jq '.job.result // .result' <<<"$status"
                 elif [[ -n "$results_url" ]]; then
