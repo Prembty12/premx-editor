@@ -1,27 +1,27 @@
-name: rclone Storage Pipeline (Max 9.5GB)
+name: rclone Video Pipeline (Max 9.5GB)
 
 on:
   workflow_dispatch:
     inputs:
-      test_mode:
-        description: "connection or ytdlp"
+      mode:
+        description: "ytdlp (save video to storage) or connection (only check auth)"
         required: true
-        default: "connection"
+        default: "ytdlp"
       youtube_url_or_id:
-        description: "YouTube URL or Video ID (for ytdlp)"
-        required: false
+        description: "YouTube URL or Video ID"
+        required: true
         default: "https://youtu.be/FUfGcZ092b0"
       video_quality:
         description: "Max height (e.g. 720, 1080, 1440)"
         required: false
         default: "1080"
-      cleanup_test_file:
-        description: "Delete dummy test file (true/false)"
+      folder_path:
+        description: "Bucket subfolder for videos"
         required: false
-        default: "true"
+        default: "youtube"
 
 jobs:
-  run-pipeline:
+  download-and-save:
     runs-on: ubuntu-latest
     steps:
       - name: Install rclone
@@ -32,8 +32,8 @@ jobs:
           sudo apt-get install -y -qq curl unzip python3
           curl -fsSL https://rclone.org/install.sh | sudo bash
 
-      - name: Install yt-dlp and ffmpeg (ytdlp mode only)
-        if: ${{ inputs.test_mode == 'ytdlp' }}
+      - name: Install yt-dlp and ffmpeg
+        if: ${{ inputs.mode == 'ytdlp' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -42,16 +42,17 @@ jobs:
           sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
           sudo chmod +x /usr/local/bin/yt-dlp
 
-      - name: Run rclone test and upload (Max 9.5GB)
+      - name: Download video and save to storage (Max 9.5GB)
         env:
           FLASHDATA_ACCESS_KEY: ${{ secrets.FLASHDATA_ACCESS_KEY }}
           FLASHDATA_SECRET_KEY: ${{ secrets.FLASHDATA_SECRET_KEY }}
           FLASHDATA_R2_ENDPOINT: ${{ secrets.FLASHDATA_R2_ENDPOINT }}
           FLASHDATA_STORAGE_BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
-          TEST_MODE: ${{ inputs.test_mode }}
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
+          MODE: ${{ inputs.mode }}
           YT_INPUT: ${{ inputs.youtube_url_or_id }}
           MAX_HEIGHT: ${{ inputs.video_quality }}
-          CLEANUP_TEST_FILE: ${{ inputs.cleanup_test_file }}
+          FOLDER_PATH: ${{ inputs.folder_path }}
         shell: bash
         run: |
           set -euo pipefail
@@ -73,46 +74,57 @@ jobs:
           export RCLONE_CONFIG_STORAGE_ENDPOINT="$FLASHDATA_R2_ENDPOINT"
           export RCLONE_CONFIG_STORAGE_ACL="private"
 
-          echo "Provider: $PROVIDER | Bucket: $FLASHDATA_STORAGE_BUCKET"
+          echo "Provider: $PROVIDER | Bucket: $FLASHDATA_STORAGE_BUCKET | Mode: $MODE"
           rclone lsd "storage:"
 
           WORKDIR="$(mktemp -d)"
           trap 'rm -rf "$WORKDIR"' EXIT
 
           MAX_BYTES=10200547328
+          CLEAN_FOLDER="${FOLDER_PATH#/}"
+          CLEAN_FOLDER="${CLEAN_FOLDER%/}"
+          [ -z "$CLEAN_FOLDER" ] && CLEAN_FOLDER="youtube"
 
-          if [ "$TEST_MODE" = "ytdlp" ]; then
+          if [ "$MODE" = "ytdlp" ]; then
             VIDEO_ID="$(echo "$YT_INPUT" | sed -n 's/.*[?&]v=\([A-Za-z0-9_-]\{11\}\).*/\1/p; s/.*youtu\.be\/\([A-Za-z0-9_-]\{11\}\).*/\1/p; s/.*\/\(shorts\|live\|embed\|v\)\/\([A-Za-z0-9_-]\{11\}\).*/\2/p' | head -n1)"
             if [ -z "$VIDEO_ID" ]; then
               VIDEO_ID="$YT_INPUT"
             fi
 
+            COOKIE_ARGS=()
+            if [ -n "${YOUTUBE_COOKIES:-}" ]; then
+              printf '%s\n' "$YOUTUBE_COOKIES" > "$WORKDIR/cookies.txt"
+              COOKIE_ARGS=(--cookies "$WORKDIR/cookies.txt")
+            fi
+
             mkdir -p "$WORKDIR/out"
             yt-dlp \
+              "${COOKIE_ARGS[@]}" \
               --max-filesize 9.5G \
+              --no-playlist \
               -f "bv*[height<=${MAX_HEIGHT}]+ba/b[height<=${MAX_HEIGHT}]" \
               --merge-output-format mp4 \
               -o "$WORKDIR/out/%(id)s.mp4" \
               "https://www.youtube.com/watch?v=${VIDEO_ID}"
 
             SIZE_BYTES="$(du -sb "$WORKDIR/out" | awk '{print $1}')"
-            echo "Size: $SIZE_BYTES / $MAX_BYTES bytes"
+            echo "Downloaded size: $SIZE_BYTES / $MAX_BYTES bytes"
             if [ "$SIZE_BYTES" -gt "$MAX_BYTES" ]; then
-              echo "Exceeds 9.5 GiB limit"
+              echo "ERROR: Exceeds 9.5 GiB limit"
               exit 1
             fi
 
-            rclone copy "$WORKDIR/out" "storage:${FLASHDATA_STORAGE_BUCKET}/youtube/" --max-transfer 9.5G --transfers 2
-            rclone ls "storage:${FLASHDATA_STORAGE_BUCKET}/youtube/" | grep "$VIDEO_ID"
-          else
-            TEST_FILE="rclone_test_${GITHUB_RUN_ID}.txt"
-            echo "test $(date -u)" > "$WORKDIR/$TEST_FILE"
+            rclone copy "$WORKDIR/out" "storage:${FLASHDATA_STORAGE_BUCKET}/${CLEAN_FOLDER}/" \
+              --max-transfer 9.5G \
+              --transfers 2 \
+              --s3-upload-concurrency 2 \
+              --progress
 
+            echo "Saved files in storage:"
+            rclone ls "storage:${FLASHDATA_STORAGE_BUCKET}/${CLEAN_FOLDER}/" | grep "$VIDEO_ID"
+          else
+            TEST_FILE="rclone_check_${GITHUB_RUN_ID}.txt"
+            echo "ok $(date -u)" > "$WORKDIR/$TEST_FILE"
             rclone copy "$WORKDIR/$TEST_FILE" "storage:${FLASHDATA_STORAGE_BUCKET}/test/"
             rclone ls "storage:${FLASHDATA_STORAGE_BUCKET}/test/" | grep "$TEST_FILE"
-
-            if [ "$CLEANUP_TEST_FILE" = "true" ]; then
-              rclone deletefile "storage:${FLASHDATA_STORAGE_BUCKET}/test/$TEST_FILE"
-              echo "Deleted $TEST_FILE"
-            fi
           fi
