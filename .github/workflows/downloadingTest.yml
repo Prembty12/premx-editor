@@ -1,11 +1,17 @@
-name: FlashData YouTube Downloader
+name: FlashData YouTube Download (Cloud Bucket Required)
 
 on:
   workflow_dispatch:
     inputs:
+      video_url:
+        description: "YouTube link (e.g. https://youtu.be/dQw4w9WgXcQ or watch?v=...) OR leave blank if using video_id"
+        required: false
+        default: ""
+        type: string
       video_id:
-        description: "YouTube 11-char video ID (e.g. dQw4w9WgXcQ)"
-        required: true
+        description: "YouTube 11-char video ID (optional if video_url is provided)"
+        required: false
+        default: ""
         type: string
       format:
         description: "Output format (mp4, webm, mkv, mp3, m4a, opus)"
@@ -19,11 +25,6 @@ on:
           - mp3
           - m4a
           - opus
-      yt_dlp_format:
-        description: "Optional yt-dlp format selector (leave empty for default)"
-        required: false
-        default: ""
-        type: string
       poll_interval_sec:
         description: "Polling interval in seconds"
         required: false
@@ -33,6 +34,11 @@ on:
         description: "Max polling attempts"
         required: false
         default: "120"
+        type: string
+      cleanup_threshold_gb:
+        description: "B2 cleanup threshold in GB (default 9.5)"
+        required: false
+        default: "9.5"
         type: string
 
 permissions:
@@ -45,31 +51,107 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      - name: Validate required secrets
+        env:
+          FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
+          STORAGE_TYPE: ${{ secrets.FLASHDATA_STORAGE_TYPE }}
+          STORAGE_BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
+          R2_ENDPOINT: ${{ secrets.FLASHDATA_R2_ENDPOINT }}
+          ACCESS_KEY: ${{ secrets.FLASHDATA_ACCESS_KEY }}
+          SECRET_KEY: ${{ secrets.FLASHDATA_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          for v in FLASHDATA_API_KEY FLASHDATA_STORAGE_TYPE FLASHDATA_STORAGE_BUCKET R2_ENDPOINT ACCESS_KEY SECRET_KEY; do
+            if [ -z "${!v:-}" ]; then
+              echo "Error: Missing GitHub Secret $v." >&2
+              exit 1
+            fi
+          done
+
+      - name: Extract video_id from URL or input
+        id: parse_video
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+          VIDEO_ID_INPUT: ${{ inputs.video_id }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, urllib.parse
+
+          raw_url = os.environ.get("VIDEO_URL", "").strip()
+          raw_id = os.environ.get("VIDEO_ID_INPUT", "").strip()
+          source_str = raw_url or raw_id
+
+          if not source_str:
+              raise SystemExit("Error: video_url ya video_id me se kam se kam ek dena zaroori hai.")
+
+          vid = None
+          if re.fullmatch(r"[A-Za-z0-9_-]{11}", source_str):
+              vid = source_str
+          else:
+              parsed = urllib.parse.urlparse(source_str)
+              qs = urllib.parse.parse_qs(parsed.query)
+              if "v" in qs and qs["v"]:
+                  candidate = qs["v"][0]
+                  if re.fullmatch(r"[A-Za-z0-9_-]{11}", candidate):
+                      vid = candidate
+              if not vid:
+                  m = re.search(r"(?:youtu\.be/|shorts/|embed/|v/)([A-Za-z0-9_-]{11})", source_str)
+                  if m:
+                      vid = m.group(1)
+
+          if not vid:
+              raise SystemExit(f"Error: Valid YouTube video_id nahi mila: {source_str}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as gh:
+              gh.write(f"video_id={vid}\n")
+          print("Resolved video_id:", vid)
+          PY
+
       - name: Submit FlashData download job
         id: submit
         env:
           FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
-          VIDEO_ID: ${{ inputs.video_id }}
+          STORAGE_TYPE: ${{ secrets.FLASHDATA_STORAGE_TYPE }}
+          STORAGE_BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
+          R2_ENDPOINT: ${{ secrets.FLASHDATA_R2_ENDPOINT }}
+          R2_REGION: ${{ secrets.FLASHDATA_R2_REGION }}
+          ACCESS_KEY: ${{ secrets.FLASHDATA_ACCESS_KEY }}
+          SECRET_KEY: ${{ secrets.FLASHDATA_SECRET_KEY }}
+          VIDEO_ID: ${{ steps.parse_video.outputs.video_id }}
+          VIDEO_URL: ${{ inputs.video_url }}
           OUT_FORMAT: ${{ inputs.format }}
-          YT_DLP_FORMAT: ${{ inputs.yt_dlp_format }}
         run: |
           set -euo pipefail
-          if [ -z "${FLASHDATA_API_KEY:-}" ]; then
-            echo "Error: FLASHDATA_API_KEY secret set nahi hai." >&2
-            exit 1
-          fi
-
           python3 - <<'PY'
           import json, os, urllib.request
 
-          api_key = os.environ["FLASHDATA_API_KEY"]
+          storage = {
+              "storage_type": os.environ["STORAGE_TYPE"].strip(),
+              "storage_url": os.environ["STORAGE_BUCKET"].strip(),
+          }
+          endpoint = os.environ.get("R2_ENDPOINT", "").strip()
+          region = os.environ.get("R2_REGION", "").strip()
+          access_key = os.environ.get("ACCESS_KEY", "").strip()
+          secret_key = os.environ.get("SECRET_KEY", "").strip()
+
+          if endpoint:
+              storage["endpoint_url"] = endpoint
+          if region:
+              storage["region"] = region
+          if access_key:
+              storage["access_key"] = access_key
+          if secret_key:
+              storage["secret_key"] = secret_key
+
           params = {
               "video_id": os.environ["VIDEO_ID"].strip(),
               "format": os.environ["OUT_FORMAT"].strip(),
+              "storage": storage,
           }
-          yt_fmt = os.environ["YT_DLP_FORMAT"].strip()
-          if yt_fmt:
-              params["yt_dlp_format"] = yt_fmt
+          video_url = os.environ.get("VIDEO_URL", "").strip()
+          if video_url:
+              params["video_url"] = video_url
 
           payload = {
               "source": "youtube_download",
@@ -81,7 +163,7 @@ jobs:
               data=json.dumps(payload).encode("utf-8"),
               headers={
                   "Content-Type": "application/json",
-                  "X-API-Key": api_key,
+                  "X-API-Key": os.environ["FLASHDATA_API_KEY"],
               },
               method="POST",
           )
@@ -159,6 +241,70 @@ jobs:
             "https://api.flashdata.dev/v2/jobs/${JOB_ID}/results" \
             -o results.json
           cat results.json
+
+      - name: Cleanup B2 bucket if over 9.5 GB
+        if: always()
+        env:
+          BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
+          ENDPOINT: ${{ secrets.FLASHDATA_R2_ENDPOINT }}
+          REGION: ${{ secrets.FLASHDATA_R2_REGION }}
+          ACCESS_KEY: ${{ secrets.FLASHDATA_ACCESS_KEY }}
+          SECRET_KEY: ${{ secrets.FLASHDATA_SECRET_KEY }}
+          THRESHOLD_GB: ${{ inputs.cleanup_threshold_gb }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet boto3
+          python3 - <<'PY'
+          import os, re, boto3
+
+          bucket = os.environ["BUCKET"].strip()
+          endpoint = os.environ["ENDPOINT"].strip()
+          region = os.environ.get("REGION", "").strip()
+          if not region:
+              m = re.search(r"s3\.([a-z0-9-]+)\.backblazeb2\.com", endpoint)
+              region = m.group(1) if m else "us-west-004"
+
+          threshold_gb = float(os.environ.get("THRESHOLD_GB", "9.5"))
+          threshold_bytes = int(threshold_gb * (1024 ** 3))
+
+          s3 = boto3.client(
+              "s3",
+              endpoint_url=endpoint,
+              region_name=region,
+              aws_access_key_id=os.environ["ACCESS_KEY"].strip(),
+              aws_secret_access_key=os.environ["SECRET_KEY"].strip(),
+          )
+
+          paginator = s3.get_paginator("list_objects_v2")
+          objects = []
+          total_bytes = 0
+
+          for page in paginator.paginate(Bucket=bucket):
+              for obj in page.get("Contents", []):
+                  objects.append(obj)
+                  total_bytes += obj["Size"]
+
+          print(f"Current bucket size: {total_bytes / (1024**3):.2f} GB (threshold: {threshold_gb} GB)")
+
+          if total_bytes <= threshold_bytes:
+              print("Cleanup not required.")
+              raise SystemExit(0)
+
+          objects.sort(key=lambda x: x["LastModified"])
+
+          deleted_count = 0
+          for obj in objects:
+              if total_bytes <= threshold_bytes:
+                  break
+              key = obj["Key"]
+              size = obj["Size"]
+              s3.delete_object(Bucket=bucket, Key=key)
+              total_bytes -= size
+              deleted_count += 1
+              print(f"Deleted: {key} ({size / (1024**2):.2f} MB)")
+
+          print(f"Cleanup complete. Deleted {deleted_count} file(s). New size: {total_bytes / (1024**3):.2f} GB")
+          PY
 
       - name: Upload result JSONs as artifact
         uses: actions/upload-artifact@v4
