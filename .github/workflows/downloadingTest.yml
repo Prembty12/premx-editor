@@ -1,90 +1,171 @@
-
-name: Premx Smart Downloader TEST
+name: FlashData YouTube Downloader
 
 on:
   workflow_dispatch:
     inputs:
-      youtube_url:
-        description: "YouTube video or Shorts URL"
-        required: false
+      video_id:
+        description: "YouTube 11-char video ID (e.g. dQw4w9WgXcQ)"
+        required: true
         type: string
-
-      instagram_url:
-        description: "Instagram Reel URL"
+      format:
+        description: "Output format (mp4, webm, mkv, mp3, m4a, opus)"
         required: false
+        default: "mp4"
+        type: choice
+        options:
+          - mp4
+          - webm
+          - mkv
+          - mp3
+          - m4a
+          - opus
+      yt_dlp_format:
+        description: "Optional yt-dlp format selector (leave empty for default)"
+        required: false
+        default: ""
         type: string
-
-      facebook_url:
-        description: "Facebook video URL"
+      poll_interval_sec:
+        description: "Polling interval in seconds"
         required: false
+        default: "15"
         type: string
-
-      direct_url:
-        description: "Direct MP4 / M3U8 / MPD URL"
+      max_polls:
+        description: "Max polling attempts"
         required: false
+        default: "120"
         type: string
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  download:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
-
     steps:
-      - name: Checkout repository
+      - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.24.x"
-
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          ffmpeg -version
-          ffprobe -version
-
-      - name: Install Lux
-        run: |
-          go install github.com/iawia002/lux@latest
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-
-      - name: Install downloader engines
-        run: |
-          python -m pip install --upgrade pip
-          pip install "streamlink==8.7.0" gallery-dl requests
-
-      - name: Verify installation
-        run: |
-          lux --help
-          streamlink --version
-          gallery-dl --version
-          ffmpeg -version
-
-      - name: Run Premx tests
+      - name: Submit FlashData download job
+        id: submit
         env:
-          YOUTUBE_URL: ${{ inputs.youtube_url }}
-          INSTAGRAM_URL: ${{ inputs.instagram_url }}
-          FACEBOOK_URL: ${{ inputs.facebook_url }}
-          DIRECT_URL: ${{ inputs.direct_url }}
-          INSTAGRAM_COOKIES_B64: ${{ secrets.INSTAGRAM_COOKIES_B64 }}
+          FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
+          VIDEO_ID: ${{ inputs.video_id }}
+          OUT_FORMAT: ${{ inputs.format }}
+          YT_DLP_FORMAT: ${{ inputs.yt_dlp_format }}
         run: |
-          python test_downloader.py
+          set -euo pipefail
+          if [ -z "${FLASHDATA_API_KEY:-}" ]; then
+            echo "Error: FLASHDATA_API_KEY secret set nahi hai." >&2
+            exit 1
+          fi
 
-      - name: Upload results and videos
-        if: always()
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          api_key = os.environ["FLASHDATA_API_KEY"]
+          params = {
+              "video_id": os.environ["VIDEO_ID"].strip(),
+              "format": os.environ["OUT_FORMAT"].strip(),
+          }
+          yt_fmt = os.environ["YT_DLP_FORMAT"].strip()
+          if yt_fmt:
+              params["yt_dlp_format"] = yt_fmt
+
+          payload = {
+              "source": "youtube_download",
+              "params": params,
+          }
+
+          req = urllib.request.Request(
+              "https://data.flashdata.dev/v1/queries",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json",
+                  "X-API-Key": api_key,
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=60) as resp:
+              body = resp.read().decode("utf-8")
+
+          with open("submit_response.json", "w", encoding="utf-8") as f:
+              f.write(body)
+
+          data = json.loads(body)
+          job_id = (
+              data.get("job_id")
+              or data.get("id")
+              or (data.get("job") or {}).get("id")
+              or ""
+          )
+          if not job_id:
+              raise SystemExit(f"Could not find job_id in response: {body}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as gh:
+              gh.write(f"job_id={job_id}\n")
+          print("Submitted job_id:", job_id)
+          PY
+
+      - name: Poll job status until completed
+        env:
+          FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
+          JOB_ID: ${{ steps.submit.outputs.job_id }}
+          POLL_INTERVAL: ${{ inputs.poll_interval_sec }}
+          MAX_POLLS: ${{ inputs.max_polls }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+
+          api_key = os.environ["FLASHDATA_API_KEY"]
+          job_id = os.environ["JOB_ID"]
+          interval = int(os.environ["POLL_INTERVAL"])
+          max_polls = int(os.environ["MAX_POLLS"])
+          url = f"https://api.flashdata.dev/v2/jobs/{job_id}"
+
+          for attempt in range(1, max_polls + 1):
+              req = urllib.request.Request(url, headers={"X-API-Key": api_key})
+              with urllib.request.urlopen(req, timeout=60) as resp:
+                  data = json.loads(resp.read().decode("utf-8"))
+
+              status = (
+                  data.get("status")
+                  or (data.get("job") or {}).get("status")
+                  or ""
+              ).lower()
+              print(f"[{attempt}/{max_polls}] job={job_id} status={status}")
+
+              if status in ("completed", "succeeded", "done"):
+                  with open("job_status.json", "w", encoding="utf-8") as f:
+                      json.dump(data, f, indent=2)
+                  break
+              if status in ("failed", "error", "cancelled", "canceled"):
+                  with open("job_status.json", "w", encoding="utf-8") as f:
+                      json.dump(data, f, indent=2)
+                  raise SystemExit(f"Job failed: {json.dumps(data)}")
+              time.sleep(interval)
+          else:
+              raise SystemExit("Timed out waiting for job completion")
+          PY
+
+      - name: Fetch result manifest JSON
+        env:
+          FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
+          JOB_ID: ${{ steps.submit.outputs.job_id }}
+        run: |
+          set -euo pipefail
+          curl --fail-with-body -sS \
+            -H "X-API-Key: $FLASHDATA_API_KEY" \
+            "https://api.flashdata.dev/v2/jobs/${JOB_ID}/results" \
+            -o results.json
+          cat results.json
+
+      - name: Upload result JSONs as artifact
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: premx-smart-downloader-results
-          path: test-output/
-          if-no-files-found: warn
-          retention-days: 7
+          name: flashdata-job-${{ steps.submit.outputs.job_id }}
+          path: |
+            submit_response.json
+            job_status.json
+            results.json
