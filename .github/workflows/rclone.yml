@@ -32,13 +32,15 @@ jobs:
           sudo apt-get install -y -qq curl unzip python3
           curl -fsSL https://rclone.org/install.sh | sudo bash
 
-      - name: Install yt-dlp and ffmpeg
+      - name: Install yt-dlp, ffmpeg, and JS runtime (Deno)
         if: ${{ inputs.mode == 'ytdlp' }}
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          sudo apt-get install -y -qq ffmpeg nodejs
+          curl -fsSL https://deno.land/install.sh | sh
+          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
           sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
           sudo chmod +x /usr/local/bin/yt-dlp
 
@@ -100,9 +102,10 @@ jobs:
             mkdir -p "$WORKDIR/out"
             yt-dlp \
               "${COOKIE_ARGS[@]}" \
+              --remote-components ejs:github \
               --max-filesize 9.5G \
               --no-playlist \
-              -f "bv*[height<=${MAX_HEIGHT}]+ba/b[height<=${MAX_HEIGHT}]" \
+              -f "bv*[height<=${MAX_HEIGHT}]+ba/b[height<=${MAX_HEIGHT}]/bv*+ba/b" \
               --merge-output-format mp4 \
               -o "$WORKDIR/out/%(id)s.mp4" \
               "https://www.youtube.com/watch?v=${VIDEO_ID}"
