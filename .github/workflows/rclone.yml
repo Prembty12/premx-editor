@@ -1,4 +1,4 @@
-name: rclone Storage Pipeline (Max 9.5GB)
+name: rclone Storage Pipeline
 
 on:
   workflow_dispatch:
