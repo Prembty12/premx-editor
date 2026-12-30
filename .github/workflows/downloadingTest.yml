@@ -1,244 +1,115 @@
-name: FlashData YouTube Download (Cloud Bucket Required)
+name: Flashdata YouTube Download to B2
 
 on:
   workflow_dispatch:
     inputs:
-      video_url:
-        description: 'YouTube video URL or 11-char video ID'
+      video_id:
+        description: "YouTube Video ID"
         required: true
-        type: string
-      format:
-        description: 'Output format (e.g. mp4, webm)'
-        required: false
-        default: 'mp4'
-        type: string
-      quality:
-        description: 'Quality preset (e.g. 1080p, 720p, best)'
-        required: false
-        default: '1080p'
-        type: string
-
-permissions:
-  contents: read
-
-env:
-  FLASHDATA_API_BASE: https://api.flashdata.dev/v2
+        default: "FUfGcZ092b0"
+      video_quality:
+        description: "Video Quality"
+        required: true
+        default: "<=720"
 
 jobs:
   download:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Validate required secrets
-        shell: bash
+      - name: Run Flashdata job
         env:
           FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
-          FLASHDATA_STORAGE_TYPE: ${{ secrets.FLASHDATA_STORAGE_TYPE }}
-          FLASHDATA_STORAGE_BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
-          FLASHDATA_R2_ENDPOINT: ${{ secrets.FLASHDATA_R2_ENDPOINT }}
           FLASHDATA_ACCESS_KEY: ${{ secrets.FLASHDATA_ACCESS_KEY }}
           FLASHDATA_SECRET_KEY: ${{ secrets.FLASHDATA_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          missing=0
-          for var in \
-            FLASHDATA_API_KEY \
-            FLASHDATA_STORAGE_TYPE \
-            FLASHDATA_STORAGE_BUCKET \
-            FLASHDATA_R2_ENDPOINT \
-            FLASHDATA_ACCESS_KEY \
-            FLASHDATA_SECRET_KEY
-          do
-            if [ -z "${!var:-}" ]; then
-              echo "Error: Missing GitHub Secret $var."
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            exit 1
-          fi
-          echo "All 6 required secrets are present."
-
-      - name: Extract video_id from URL or input
-        id: parse
-        shell: bash
-        env:
-          RAW_INPUT: ${{ inputs.video_url }}
-        run: |
-          set -euo pipefail
-          VID=$(echo "$RAW_INPUT" | sed -nE 's/.*(v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11}).*/\2/p')
-          if [ -z "$VID" ] && [[ "$RAW_INPUT" =~ ^[A-Za-z0-9_-]{11}$ ]]; then
-            VID="$RAW_INPUT"
-          fi
-          if [ -z "$VID" ]; then
-            echo "Error: Could not extract valid 11-character YouTube video ID from: $RAW_INPUT"
-            exit 1
-          fi
-          echo "video_id=$VID" >> "$GITHUB_OUTPUT"
-          echo "Extracted video_id: $VID"
-
-      - name: Submit FlashData download job
-        shell: bash
-        env:
-          FLASHDATA_API_BASE: ${{ vars.FLASHDATA_API_URL || env.FLASHDATA_API_BASE }}
-          FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
-          FLASHDATA_STORAGE_TYPE: ${{ secrets.FLASHDATA_STORAGE_TYPE }}
           FLASHDATA_STORAGE_BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
           FLASHDATA_R2_ENDPOINT: ${{ secrets.FLASHDATA_R2_ENDPOINT }}
-          FLASHDATA_ACCESS_KEY: ${{ secrets.FLASHDATA_ACCESS_KEY }}
-          FLASHDATA_SECRET_KEY: ${{ secrets.FLASHDATA_SECRET_KEY }}
-          VIDEO_ID: ${{ steps.parse.outputs.video_id }}
-          VIDEO_URL: ${{ inputs.video_url }}
-          FORMAT: ${{ inputs.format }}
-          QUALITY: ${{ inputs.quality }}
+          FLASHDATA_STORAGE_TYPE: ${{ secrets.FLASHDATA_STORAGE_TYPE }}
+          VIDEO_ID: ${{ inputs.video_id }}
+          VIDEO_QUALITY: ${{ inputs.video_quality }}
+        shell: bash
         run: |
           set -euo pipefail
-          API_BASE="${FLASHDATA_API_BASE%/}"
-          PAYLOAD=$(jq -n \
+
+          : "${FLASHDATA_API_KEY:?Missing FLASHDATA_API_KEY}"
+          : "${FLASHDATA_ACCESS_KEY:?Missing FLASHDATA_ACCESS_KEY}"
+          : "${FLASHDATA_SECRET_KEY:?Missing FLASHDATA_SECRET_KEY}"
+          : "${FLASHDATA_STORAGE_BUCKET:?Missing FLASHDATA_STORAGE_BUCKET}"
+          : "${FLASHDATA_R2_ENDPOINT:?Missing FLASHDATA_R2_ENDPOINT}"
+          : "${FLASHDATA_STORAGE_TYPE:?Missing FLASHDATA_STORAGE_TYPE}"
+
+          b2_region="${FLASHDATA_R2_ENDPOINT#https://s3.}"
+          b2_region="${b2_region%.backblazeb2.com}"
+          [[ -n "$b2_region" && "$b2_region" != "$FLASHDATA_R2_ENDPOINT" ]] || b2_region="us-east-005"
+
+          payload=$(jq -n \
             --arg video_id "$VIDEO_ID" \
-            --arg video_url "$VIDEO_URL" \
-            --arg format "$FORMAT" \
-            --arg quality "$QUALITY" \
-            --arg storage_type "$FLASHDATA_STORAGE_TYPE" \
-            --arg bucket "$FLASHDATA_STORAGE_BUCKET" \
-            --arg endpoint "$FLASHDATA_R2_ENDPOINT" \
+            --arg quality "$VIDEO_QUALITY" \
             --arg access_key "$FLASHDATA_ACCESS_KEY" \
             --arg secret_key "$FLASHDATA_SECRET_KEY" \
+            --arg storage_type "$FLASHDATA_STORAGE_TYPE" \
+            --arg storage_url "$FLASHDATA_STORAGE_BUCKET" \
+            --arg region "$b2_region" \
+            --arg endpoint_url "$FLASHDATA_R2_ENDPOINT" \
             '{
+              source: "youtube_download",
               video_id: $video_id,
-              video_url: $video_url,
-              format: $format,
-              quality: $quality,
-              storage: {
-                type: $storage_type,
-                bucket: $bucket,
-                endpoint: $endpoint,
-                access_key: $access_key,
-                secret_key: $secret_key
+              params: {
+                download_type: "audio_video",
+                video_quality: $quality,
+                audio_language: "default",
+                upload_metadata: false,
+                output_format: "mp4",
+                storage: {
+                  access_key: $access_key,
+                  secret_key: $secret_key,
+                  storage_type: $storage_type,
+                  storage_url: $storage_url,
+                  region: $region,
+                  endpoint_url: $endpoint_url
+                }
               }
             }')
 
-          curl -fsS -X POST "${API_BASE}/jobs" \
-            -H "Authorization: Bearer ${FLASHDATA_API_KEY}" \
-            -H "Content-Type: application/json" \
-            -d "$PAYLOAD" \
-            -o submit_response.json
+          submission=$(curl --fail-with-body --silent --show-error --request POST "https://data.flashdata.dev/v1/queries" \
+            --header "Content-Type: application/json" \
+            --header "X-API-Key: $FLASHDATA_API_KEY" \
+            --data-binary "$payload")
 
-          cat submit_response.json
-          JOB_ID=$(jq -r '.id // .job_id // empty' submit_response.json)
-          if [ -z "$JOB_ID" ]; then
-            echo "Error: No job ID returned in submit_response.json"
-            exit 1
-          fi
-          echo "JOB_ID=$JOB_ID" >> "$GITHUB_ENV"
+          printf '%s\n' "$submission" | jq .
 
-      - name: Poll job status until completed
-        shell: bash
-        env:
-          FLASHDATA_API_BASE: ${{ vars.FLASHDATA_API_URL || env.FLASHDATA_API_BASE }}
-          FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
-        run: |
-          set -euo pipefail
-          API_BASE="${FLASHDATA_API_BASE%/}"
-          for i in $(seq 1 60); do
-            curl -fsS "${API_BASE}/jobs/${JOB_ID}" \
-              -H "Authorization: Bearer ${FLASHDATA_API_KEY}" \
-              -o job_status.json
+          while IFS= read -r job; do
+            id=$(jq -r '.id // empty' <<<"$job")
+            status_url=$(jq -r '.links[]? | select(.rel == "self") | .href' <<<"$job")
+            results_url=$(jq -r '.links[]? | select(.rel == "results") | .href' <<<"$job")
+            source=$(jq -r '.source // "youtube_download"' <<<"$job")
 
-            STATUS=$(jq -r '.status // .state // "unknown"' job_status.json)
-            echo "Poll #$i -> status: $STATUS"
+            [[ -n "$status_url" ]] || { printf 'Missing self link for job %s\n' "$id" >&2; exit 1; }
 
-            if [ "$STATUS" = "completed" ] || [ "$STATUS" = "succeeded" ]; then
-              break
-            fi
-            if [ "$STATUS" = "failed" ] || [ "$STATUS" = "error" ]; then
-              cat job_status.json
-              exit 1
-            fi
-            sleep 10
-          done
+            deadline=$((SECONDS + 300))
+            finished=0
+            while (( SECONDS < deadline )); do
+              status=$(curl --fail-with-body --silent --show-error --header "X-API-Key: $FLASHDATA_API_KEY" "$status_url")
+              state=$(jq -r '.job.status // .status // empty' <<<"$status")
 
-      - name: Fetch result manifest JSON
-        shell: bash
-        env:
-          FLASHDATA_API_BASE: ${{ vars.FLASHDATA_API_URL || env.FLASHDATA_API_BASE }}
-          FLASHDATA_API_KEY: ${{ secrets.FLASHDATA_API_KEY }}
-        run: |
-          set -euo pipefail
-          API_BASE="${FLASHDATA_API_BASE%/}"
-          curl -fsS "${API_BASE}/jobs/${JOB_ID}/result" \
-            -H "Authorization: Bearer ${FLASHDATA_API_KEY}" \
-            -o result_manifest.json || cp job_status.json result_manifest.json
-          cat result_manifest.json
+              if [[ "$state" == "completed" ]]; then
+                if [[ "$source" == "youtube_download" ]] && jq -e '.job.result // .result // null | . != null' <<<"$status" >/dev/null; then
+                  jq '.job.result // .result' <<<"$status"
+                elif [[ -n "$results_url" ]]; then
+                  redirect=$(curl --silent --show-error --output /dev/null --max-redirs 0 \
+                    --write-out '%{http_code}\n%{redirect_url}' --header "X-API-Key: $FLASHDATA_API_KEY" "$results_url")
+                  code=$(head -n 1 <<<"$redirect")
+                  storage_url=$(tail -n 1 <<<"$redirect")
+                  [[ "$code" == "302" && -n "$storage_url" ]] || { printf 'Result unavailable for %s (HTTP %s)\n' "$id" "$code" >&2; exit 1; }
+                  curl --compressed --fail-with-body --silent --show-error "$storage_url" | jq .
+                else
+                  printf 'Completed (uploaded to storage), no result payload for %s\n' "$id"
+                fi
+                finished=1
+                break
+              fi
 
-      - name: Cleanup B2 bucket if over 9.5 GB
-        shell: bash
-        env:
-          FLASHDATA_STORAGE_BUCKET: ${{ secrets.FLASHDATA_STORAGE_BUCKET }}
-          FLASHDATA_R2_ENDPOINT: ${{ secrets.FLASHDATA_R2_ENDPOINT }}
-          FLASHDATA_ACCESS_KEY: ${{ secrets.FLASHDATA_ACCESS_KEY }}
-          FLASHDATA_SECRET_KEY: ${{ secrets.FLASHDATA_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import os, re, boto3
-          from botocore.config import Config
-
-          bucket = os.environ["FLASHDATA_STORAGE_BUCKET"].strip()
-          endpoint = os.environ["FLASHDATA_R2_ENDPOINT"].strip()
-          access_key = os.environ["FLASHDATA_ACCESS_KEY"].strip()
-          secret_key = os.environ["FLASHDATA_SECRET_KEY"].strip()
-
-          m = re.search(r"s3\.([a-z0-9-]+)\.backblazeb2\.com", endpoint)
-          region = m.group(1) if m else "us-west-004"
-
-          s3 = boto3.client(
-              "s3",
-              endpoint_url=endpoint,
-              aws_access_key_id=access_key,
-              aws_secret_access_key=secret_key,
-              region_name=region,
-              config=Config(signature_version="s3v4"),
-          )
-
-          limit_bytes = int(9.5 * 1024 * 1024 * 1024)
-          objects = []
-          paginator = s3.get_paginator("list_objects_v2")
-          for page in paginator.paginate(Bucket=bucket):
-              for obj in page.get("Contents", []):
-                  objects.append(obj)
-
-          total_bytes = sum(o["Size"] for o in objects)
-          print(f"Bucket '{bucket}' total size: {total_bytes / (1024**3):.2f} GB ({len(objects)} objects)")
-
-          if total_bytes <= limit_bytes:
-              print("Under 9.5 GB threshold. No cleanup needed.")
-              raise SystemExit(0)
-
-          objects.sort(key=lambda o: o["LastModified"])
-          to_delete = []
-          for obj in objects:
-              if total_bytes <= limit_bytes:
-                  break
-              to_delete.append({"Key": obj["Key"]})
-              total_bytes -= obj["Size"]
-
-          for i in range(0, len(to_delete), 1000):
-              batch = to_delete[i:i+1000]
-              s3.delete_objects(Bucket=bucket, Delete={"Objects": batch})
-
-          print(f"Deleted {len(to_delete)} old objects. New estimated size: {total_bytes / (1024**3):.2f} GB")
-          PY
-
-      - name: Upload result JSONs as artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: flashdata-results
-          path: |
-            submit_response.json
-            job_status.json
-            result_manifest.json
-          if-no-files-found: ignore
+              [[ "$state" != "failed" ]] || { printf 'Job failed: %s\n' "$id" >&2; exit 1; }
+              sleep 5
+            done
+            (( finished == 1 )) || { printf 'Still running: %s\n' "$id" >&2; exit 1; }
+          done < <(jq -c 'if has("queries") then .queries[] else . end' <<<"$submission")
