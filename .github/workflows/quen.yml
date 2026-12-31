@@ -1,10 +1,14 @@
-name: LLaVA-Omni 2B Video Analysis
+name: Qwen 2.5-VL Video Analysis
 
 on:
   workflow_dispatch:
     inputs:
+      video_path:
+        description: 'Repo mein video ka path (optional agar video_url diya ho)'
+        required: false
+        default: 'samples/clip.mp4'
       video_url:
-        description: 'Direct MP4 URL (Default: Public Sample Video)'
+        description: 'Direct MP4 URL (optional fallback agar repo mein file na ho)'
         required: false
         default: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
       fps:
@@ -12,58 +16,179 @@ on:
         required: false
         default: '0.5'
       model_id:
-        description: 'Hugging Face Model ID (2B Quantized)'
+        description: 'Hugging Face Qwen 2.5-VL model ID'
         required: false
-        default: 'LLaVA-Omni/llava-omni-2b-q8'
+        default: 'Qwen/Qwen2.5-VL-3B-Instruct'
+      prompt:
+        description: 'Custom prompt (optional)'
+        required: false
+        default: ''
 
 jobs:
   analyze:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
       - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg curl
+
+      - name: Cache Hugging Face Hub
+        id: hf-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: hf-hub-${{ runner.os }}-${{ inputs.model_id }}
+          restore-keys: |
+            hf-hub-${{ runner.os }}-
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-qwen25vl-v1
+          restore-keys: |
+            pip-${{ runner.os }}-
 
       - name: Install Python dependencies
         run: |
-          pip install --upgrade pip
-          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install transformers accelerate huggingface_hub pillow requests
+          python -m pip install --upgrade pip
+          pip install torch torchvision transformers accelerate qwen-vl-utils pillow
 
-      - name: Download Sample Video
-        run: |
-          curl -L "${{ github.event.inputs.video_url }}" -o input_video.mp4
-
-      - name: Extract Frames using FFmpeg
-        run: |
-          mkdir -p frames
-          ffmpeg -i input_video.mp4 -vf "fps=${{ github.event.inputs.fps }}" frames/frame_%03d.jpg
-
-      - name: Run LLaVA-Omni 2B Analysis
+      - name: Run Qwen 2.5-VL Video Analysis
         env:
-          MODEL_ID: ${{ github.event.inputs.model_id }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HOME: /home/runner/.cache/huggingface
+          VIDEO_PATH: ${{ inputs.video_path }}
+          VIDEO_URL: ${{ inputs.video_url }}
+          FPS: ${{ inputs.fps }}
+          MODEL_ID: ${{ inputs.model_id }}
+          USER_PROMPT: ${{ inputs.prompt }}
         run: |
-          python -c "
-          import os, glob
-          print(f'Testing with model: {os.environ[\"MODEL_ID\"]}')
-          frames = sorted(glob.glob('frames/*.jpg'))
-          print(f'Total frames extracted: {len(frames)}')
-          # Yahan apna model loading aur inference code dalein
-          "
+          python - << 'EOF'
+          import os
+          import shutil
+          import subprocess
+          import urllib.request
+          from pathlib import Path
+          import torch
+          from transformers import Qwen2_5_VLForConditionalGeneration, AutoProcessor
+          from qwen_vl_utils import process_vision_info
 
-      - name: Upload Result Artifact
+          video_path = os.environ.get("VIDEO_PATH", "").strip()
+          video_url = os.environ.get("VIDEO_URL", "").strip()
+          fps = float(os.environ.get("FPS", "0.5"))
+          model_id = os.environ.get("MODEL_ID", "Qwen/Qwen2.5-VL-3B-Instruct")
+          prompt = os.environ.get("USER_PROMPT", "").strip()
+
+          resolved_video = Path(video_path) if video_path else Path("downloaded_input.mp4")
+
+          def download_video(url: str, dest: Path) -> None:
+              headers = {
+                  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                  "Accept": "*/*",
+              }
+              req = urllib.request.Request(url, headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as resp, open(dest, "wb") as f:
+                      shutil.copyfileobj(resp, f)
+                  return
+              except Exception as e:
+                  print(f"urllib download failed ({e}), trying curl...")
+              subprocess.run(
+                  ["curl", "-fL", "-A", headers["User-Agent"], "-o", str(dest), url],
+                  check=True,
+              )
+
+          if not resolved_video.exists():
+              if video_url:
+                  print(f"Local file nahi mili, URL se download kar raha hai: {video_url}")
+                  resolved_video = Path("downloaded_input.mp4")
+                  download_video(video_url, resolved_video)
+              else:
+                  raise FileNotFoundError(
+                      f"Video file nahi mili: '{video_path}' aur 'video_url' bhi khali hai. "
+                      "Ya to repo mein file upload karein ya Run workflow mein video_url dein."
+                  )
+
+          frames_dir = Path("tmp_frames")
+          if frames_dir.exists():
+              shutil.rmtree(frames_dir)
+          frames_dir.mkdir(parents=True, exist_ok=True)
+
+          cmd = [
+              "ffmpeg", "-y",
+              "-i", str(resolved_video),
+              "-vf", f"fps={fps},scale=640:-1",
+              str(frames_dir / "frame_%04d.jpg")
+          ]
+          subprocess.run(cmd, check=True)
+
+          frames = sorted(str(p) for p in frames_dir.glob("frame_*.jpg"))
+          if not frames:
+              raise RuntimeError("Koi frame extract nahi ho paya.")
+
+          if not prompt:
+              prompt = (
+                  "Is video ke frames dekh kar Hindi/English mein summary do: "
+                  "1. Main activity kya ho rahi hai? "
+                  "2. Kaunse objects ya log dikh rahe hain? "
+                  "3. Screen par koi text ya change ho to batao."
+              )
+
+          dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32
+          model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+              model_id,
+              dtype=dtype,
+              device_map="auto"
+          )
+          processor = AutoProcessor.from_pretrained(model_id)
+
+          content = [{"type": "image", "image": f} for f in frames[:16]]
+          content.append({"type": "text", "text": prompt})
+          messages = [{"role": "user", "content": content}]
+
+          text = processor.apply_chat_template(
+              messages, tokenize=False, add_generation_prompt=True
+          )
+          image_inputs, video_inputs = process_vision_info(messages)
+          inputs = processor(
+              text=[text],
+              images=image_inputs,
+              videos=video_inputs,
+              padding=True,
+              return_tensors="pt"
+          ).to(model.device)
+
+          with torch.no_grad():
+              generated_ids = model.generate(**inputs, max_new_tokens=512)
+
+          trimmed = [
+              out_ids[len(in_ids):]
+              for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
+          ]
+          result = processor.batch_decode(trimmed, skip_special_tokens=True)[0]
+
+          print("=== ANALYSIS RESULT ===")
+          print(result)
+          Path("analysis_result.txt").write_text(result, encoding="utf-8")
+
+          shutil.rmtree(frames_dir, ignore_errors=True)
+          EOF
+
+      - name: Upload analysis result
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: analysis-result
-          path: |
-            frames/
-            input_video.mp4
+          name: qwen-video-analysis
+          path: analysis_result.txt
