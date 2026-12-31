@@ -1,0 +1,93 @@
+name: Test Qwen 2.5 VL (Random Image)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-qwen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch requests pillow transformers accelerate bitsandbytes qwen-vl-utils
+
+      - name: Download random image & run Qwen 2.5 VL test
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'EOF'
+          import shutil
+          import requests
+          import torch
+          from transformers import (
+              AutoProcessor,
+              BitsAndBytesConfig,
+              Qwen2_5_VLForConditionalGeneration,
+          )
+          from qwen_vl_utils import process_vision_info
+
+          image_url = "https://picsum.photos/600/400"
+          image_path = "random_sample.jpg"
+
+          resp = requests.get(image_url, stream=True, timeout=30)
+          resp.raise_for_status()
+          with open(image_path, "wb") as f:
+              shutil.copyfileobj(resp.raw, f)
+          print(f"Downloaded: {image_path}")
+
+          bnb_config = BitsAndBytesConfig(
+              load_in_4bit=True,
+              bnb_4bit_compute_dtype=torch.float16,
+          )
+
+          model_id = "Qwen/Qwen2.5-VL-7B-Instruct"
+          processor = AutoProcessor.from_pretrained(model_id)
+          model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+              model_id,
+              quantization_config=bnb_config,
+              device_map="auto",
+          )
+
+          messages = [
+              {
+                  "role": "user",
+                  "content": [
+                      {"type": "image", "image": image_path},
+                      {"type": "text", "text": "Describe this image in one sentence."},
+                  ],
+              }
+          ]
+
+          text = processor.apply_chat_template(
+              messages, tokenize=False, add_generation_prompt=True
+          )
+          image_inputs, video_inputs = process_vision_info(messages)
+          inputs = processor(
+              text=[text],
+              images=image_inputs,
+              videos=video_inputs,
+              padding=True,
+              return_tensors="pt",
+          ).to("cuda" if torch.cuda.is_available() else "cpu")
+
+          generated_ids = model.generate(**inputs, max_new_tokens=50)
+          generated_ids_trimmed = [
+              out_ids[len(in_ids):]
+              for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
+          ]
+          output_text = processor.batch_decode(
+              generated_ids_trimmed,
+              skip_special_tokens=True,
+              clean_up_tokenization_spaces=False,
+          )
+          print("Result:", output_text[0])
+          EOF
