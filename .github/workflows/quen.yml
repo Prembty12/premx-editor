@@ -41,7 +41,7 @@ jobs:
       - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg curl
 
       - name: Cache Hugging Face Hub
         id: hf-cache
@@ -93,11 +93,28 @@ jobs:
 
           resolved_video = Path(video_path) if video_path else Path("downloaded_input.mp4")
 
+          def download_video(url: str, dest: Path) -> None:
+              headers = {
+                  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                  "Accept": "*/*",
+              }
+              req = urllib.request.Request(url, headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as resp, open(dest, "wb") as f:
+                      shutil.copyfileobj(resp, f)
+                  return
+              except Exception as e:
+                  print(f"urllib download failed ({e}), trying curl...")
+              subprocess.run(
+                  ["curl", "-fL", "-A", headers["User-Agent"], "-o", str(dest), url],
+                  check=True,
+              )
+
           if not resolved_video.exists():
               if video_url:
                   print(f"Local file nahi mili, URL se download kar raha hai: {video_url}")
                   resolved_video = Path("downloaded_input.mp4")
-                  urllib.request.urlretrieve(video_url, resolved_video)
+                  download_video(video_url, resolved_video)
               else:
                   raise FileNotFoundError(
                       f"Video file nahi mili: '{video_path}' aur 'video_url' bhi khali hai. "
