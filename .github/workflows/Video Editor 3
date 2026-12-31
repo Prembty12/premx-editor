@@ -1,4 +1,4 @@
-name: Video Editor 2
+name: Video Editor 3
 
 on:
   workflow_dispatch:
@@ -100,17 +100,33 @@ jobs:
             COOKIE_ARGS=(--cookies "$WORKDIR_FETCH/cookies.txt")
           fi
 
-          echo "🔄 Fetching video via yt-dlp with Deno EJS solver (max 1440p, fallback up to 720p)..."
-          yt-dlp \
-            "${COOKIE_ARGS[@]}" \
-            --remote-components ejs:github \
-            --no-playlist \
-            -f "bv*[height<=1440][ext=mp4]+ba[ext=m4a]/b[height<=1440][ext=mp4]/bv*[height<=1440]+ba/b[height<=1440]" \
-            --merge-output-format mp4 \
-            "$URL" -o "input_video.mp4"
+          REMOTE_COMPONENTS=("ejs:github" "ejs:npm")
+          RAND_IDX=$((RANDOM % ${#REMOTE_COMPONENTS[@]}))
+          PRIMARY_COMP="${REMOTE_COMPONENTS[$RAND_IDX]}"
+          FALLBACK_COMP="${REMOTE_COMPONENTS[$((1 - RAND_IDX))]}"
 
-          if [ ! -s "input_video.mp4" ]; then
-            echo "Error: Failed to fetch video!"
+          FETCHED_VIDEO=0
+          ACTIVE_COMP=""
+          for COMP in "$PRIMARY_COMP" "$FALLBACK_COMP"; do
+            echo "🔄 Trying yt-dlp with remote component: $COMP (max 1440p, fallback up to 720p)..."
+            rm -f "input_video.mp4"
+            if yt-dlp \
+              "${COOKIE_ARGS[@]}" \
+              --remote-components "$COMP" \
+              --no-playlist \
+              -f "bv*[height<=1440][ext=mp4]+ba[ext=m4a]/b[height<=1440][ext=mp4]/bv*[height<=1440]+ba/b[height<=1440]" \
+              --merge-output-format mp4 \
+              "$URL" -o "input_video.mp4" && [ -s "input_video.mp4" ]; then
+              FETCHED_VIDEO=1
+              ACTIVE_COMP="$COMP"
+              echo "✅ Fetched video using $ACTIVE_COMP"
+              break
+            fi
+            echo "⚠️ Failed with $COMP, trying fallback..."
+          done
+
+          if [ "$FETCHED_VIDEO" -ne 1 ] || [ ! -s "input_video.mp4" ]; then
+            echo "Error: Failed to fetch video with all remote components!"
             exit 1
           fi
 
@@ -118,7 +134,7 @@ jobs:
             echo "🎵 Fetching optional audio/video source..."
             yt-dlp \
               "${COOKIE_ARGS[@]}" \
-              --remote-components ejs:github \
+              --remote-components "$ACTIVE_COMP" \
               --extract-audio --audio-format mp3 --no-playlist \
               "$AUDIO_URL" -o "optional_audio.mp3" || true
             if [ -s "optional_audio.mp3" ]; then
