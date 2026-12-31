@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 22 | **Last Updated:** 2026-12-31 10:32:16 AM IST
+**Total Videos:** 22 | **Last Updated:** 2027-01-01 01:01:19 AM IST
 
 ---
 
@@ -14,7 +14,7 @@
 | Posted (FB or IG) | 4 / 22 |
 | FB Posted | 4 / 22 |
 | IG Posted | 2 / 22 |
-| Total FB Views | **362** |
+| Total FB Views | **373** |
 | Total IG Views | **60** |
 
 ---
@@ -23,8 +23,8 @@
 
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
-| 1 | He Asked One Question Then This 😳🔥  #videogames #gamingcommunity #gaming #callofdutymw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/3837934999708847/) | 130 | [🟣 IG](https://www.instagram.com/reel/Dhj299-KyZg/) | 0 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw42.mp4) |
-| 2 | He Pulled A Knife In The Snow 😳🔪  #videogames #gamingcommunity #gaming #callofdutymw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1845624360052448/) | 232 | [🟣 IG](https://www.instagram.com/reel/DhiMmYTxv60/) | 60 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw43.mp4) |
+| 1 | He Asked One Question Then This 😳🔥  #videogames #gamingcommunity #gaming #callofdutymw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/3837934999708847/) | 136 | [🟣 IG](https://www.instagram.com/reel/Dhj299-KyZg/) | 0 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw42.mp4) |
+| 2 | He Pulled A Knife In The Snow 😳🔪  #videogames #gamingcommunity #gaming #callofdutymw4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1845624360052448/) | 237 | [🟣 IG](https://www.instagram.com/reel/DhiMmYTxv60/) | 60 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw43.mp4) |
 | 3 | callofdutymw424 | [🔵 FB](https://www.facebook.com/18112515710342551) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw424.mp4) |
 | 4 | callofdutymw420 | [🔵 FB](https://www.facebook.com/17931768492201439) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw420.mp4) |
 | 5 | callofdutymw426 | ⏳ Pending | _0_ | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw426.mp4) |
