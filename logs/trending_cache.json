@@ -1,31 +1,31 @@
 {
-  "last_updated": "2026-12-31 12:33:33 AM",
+  "last_updated": "2026-12-31 10:32:16 AM",
   "period_days": 7,
   "trending": [
     {
       "game": "captainpricecod",
-      "views_7d": 244,
-      "avg_per_video": 244,
-      "trend": "steady",
-      "ratio": 1.4832826747720365,
-      "fb_link": "https://www.facebook.com/reel/1202350792173123/",
+      "views_7d": 639,
+      "avg_per_video": 319,
+      "trend": "trending",
+      "ratio": 1.712751677852349,
+      "fb_link": "https://www.facebook.com/reel/1048785541052112/",
       "source_link": ""
     },
     {
       "game": "codModernWarfare4",
-      "views_7d": 1287,
-      "avg_per_video": 214,
+      "views_7d": 1294,
+      "avg_per_video": 215,
       "trend": "steady",
-      "ratio": 1.3009118541033435,
+      "ratio": 1.1543624161073827,
       "fb_link": "https://www.facebook.com/reel/2490286965143430/",
       "source_link": ""
     },
     {
       "game": "callofdutymw4",
-      "views_7d": 401,
-      "avg_per_video": 200,
+      "views_7d": 422,
+      "avg_per_video": 211,
       "trend": "steady",
-      "ratio": 1.21580547112462,
+      "ratio": 1.1328859060402685,
       "fb_link": "https://www.facebook.com/reel/3837934999708847/",
       "source_link": ""
     }
@@ -43,11 +43,11 @@
   ],
   "recommendation": {
     "game": "captainpricecod",
-    "views_7d": 244,
-    "avg_per_video": 244,
-    "trend": "steady",
-    "ratio": 1.4832826747720365,
-    "fb_link": "https://www.facebook.com/reel/1202350792173123/",
+    "views_7d": 639,
+    "avg_per_video": 319,
+    "trend": "trending",
+    "ratio": 1.712751677852349,
+    "fb_link": "https://www.facebook.com/reel/1048785541052112/",
     "source_link": ""
   }
 }

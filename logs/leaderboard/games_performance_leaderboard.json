@@ -5,47 +5,47 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 42.13
+        "view_share_percentage": 39.17
     },
     {
         "rank": 2,
         "game_name": "codModernWarfare4",
-        "total_views": 1287,
-        "uploaded_videos": 26,
-        "avg_views_per_video": 49,
-        "view_share_percentage": 22.97
+        "total_views": 1294,
+        "uploaded_videos": 27,
+        "avg_views_per_video": 47,
+        "view_share_percentage": 21.48
     },
     {
         "rank": 3,
+        "game_name": "captainpricecod",
+        "total_views": 639,
+        "uploaded_videos": 5,
+        "avg_views_per_video": 127,
+        "view_share_percentage": 10.61
+    },
+    {
+        "rank": 4,
         "game_name": "Wolverine",
         "total_views": 530,
         "uploaded_videos": 52,
         "avg_views_per_video": 10,
-        "view_share_percentage": 9.46
+        "view_share_percentage": 8.8
     },
     {
-        "rank": 4,
+        "rank": 5,
         "game_name": "MarvelsSpiderMan2",
         "total_views": 440,
         "uploaded_videos": 56,
         "avg_views_per_video": 7,
-        "view_share_percentage": 7.85
-    },
-    {
-        "rank": 5,
-        "game_name": "callofdutymw4",
-        "total_views": 401,
-        "uploaded_videos": 5,
-        "avg_views_per_video": 80,
-        "view_share_percentage": 7.16
+        "view_share_percentage": 7.3
     },
     {
         "rank": 6,
-        "game_name": "captainpricecod",
-        "total_views": 244,
+        "game_name": "callofdutymw4",
+        "total_views": 422,
         "uploaded_videos": 5,
-        "avg_views_per_video": 48,
-        "view_share_percentage": 4.36
+        "avg_views_per_video": 84,
+        "view_share_percentage": 7.0
     },
     {
         "rank": 7,
@@ -53,7 +53,7 @@
         "total_views": 230,
         "uploaded_videos": 62,
         "avg_views_per_video": 3,
-        "view_share_percentage": 4.11
+        "view_share_percentage": 3.82
     },
     {
         "rank": 8,
@@ -61,7 +61,7 @@
         "total_views": 110,
         "uploaded_videos": 0,
         "avg_views_per_video": 0,
-        "view_share_percentage": 1.96
+        "view_share_percentage": 1.83
     },
     {
         "rank": 9,

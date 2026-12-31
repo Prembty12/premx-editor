@@ -2,7 +2,7 @@
 
 [⬅️ Back to Dashboard](../../GAMING_DASHBOARD.md)
 
-**Total Videos:** 12 | **Last Updated:** 2026-12-31 12:33:33 AM IST
+**Total Videos:** 12 | **Last Updated:** 2026-12-31 10:32:16 AM IST
 
 ---
 
@@ -14,7 +14,7 @@
 | Posted (FB or IG) | 11 / 12 |
 | FB Posted | 10 / 12 |
 | IG Posted | 6 / 12 |
-| Total FB Views | **1,087** |
+| Total FB Views | **1,094** |
 | Total IG Views | **200** |
 
 ---
@@ -23,11 +23,11 @@
 
 | # | 📺 Title | 🔵 Facebook | 👁️ FB Views | 🟣 Instagram | 👁️ IG Views | 📂 Source |
 |---|---|---|---|---|---|---|
-| 1 | Truck Convoy Ambush 3 Explosions 🔥🚚  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/2490286965143430/) | 65 | [🟣 IG](https://www.instagram.com/reel/Dhh0xxNBMPp/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare46.mp4) |
-| 2 | City Gunfight 3 Explosions 🔥💥  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1765503581884260/) | 74 | [🟣 IG](https://www.instagram.com/reel/DhgjcS4h4Eq/) | 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare415.mp4) |
+| 1 | Truck Convoy Ambush 3 Explosions 🔥🚚  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/2490286965143430/) | 67 | [🟣 IG](https://www.instagram.com/reel/Dhh0xxNBMPp/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare46.mp4) |
+| 2 | City Gunfight 3 Explosions 🔥💥  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1765503581884260/) | 76 | [🟣 IG](https://www.instagram.com/reel/DhgjcS4h4Eq/) | 20 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare415.mp4) |
 | 3 | Sniper Blows Up 5 Trucks From Rooftop 🔥💥  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1874219113891118/) | 408 | [🟣 IG](https://www.instagram.com/reel/DhdhwJHhLLm/) | 30 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare45.mp4) |
-| 4 | Bike Weaves Traffic Then Tunnel Fire 🔥🏍️  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1208430135172915/) | 282 | [🟣 IG](https://www.instagram.com/reel/DhcEpifhjrj/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare418.mp4) |
-| 5 | Street Ambush Explosions Everywhere 🔥💥  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1638183525008650/) | 258 | [🟣 IG](https://www.instagram.com/reel/DhW9lICKXs6/) | 120 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare419.mp4) |
+| 4 | Bike Weaves Traffic Then Tunnel Fire 🔥🏍️  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1208430135172915/) | 284 | [🟣 IG](https://www.instagram.com/reel/DhcEpifhjrj/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare418.mp4) |
+| 5 | Street Ambush Explosions Everywhere 🔥💥  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingreels #reels | [🔵 FB](https://www.facebook.com/reel/1638183525008650/) | 259 | [🟣 IG](https://www.instagram.com/reel/DhW9lICKXs6/) | 120 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare419.mp4) |
 | 6 | Can He Survive This Bus Chase 😳🔥  #videogames #gamingcommunity #gaming #codmodernwarfare4 #gamingree | ⏳ Pending | _0_ | [🟣 IG](https://www.instagram.com/reel/DhTTyBVivui/) | 10 | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare416.mp4) |
 | 7 | codModernWarfare416 | [🔵 FB](https://www.facebook.com/18172863832468983) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare416.mp4) |
 | 8 | codModernWarfare45 | [🔵 FB](https://www.facebook.com/18177291304485460) | 0 | ⏳ Pending | _0_ | [📂](https://github.com/Prembty12/premx-editor/releases/download/release-codModernWarfare4/codModernWarfare45.mp4) |
