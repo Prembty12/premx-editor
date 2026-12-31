@@ -1,10 +1,10 @@
-name: Video Editor 2
+name: Video Editor
 
 on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: 'YouTube Video Link'
+        description: 'YouTube Video Link or Direct URL'
         required: true
         default: ''
       audio_url:
@@ -63,7 +63,7 @@ jobs:
             /usr/local/bin/yt-dlp
             /usr/bin/ffmpeg
             /home/runner/.deno
-          key: ${{ runner.os }}-video-tools-v8
+          key: ${{ runner.os }}-video-tools-v9
 
       - name: Install & Update Tools (yt-dlp, FFmpeg, Deno)
         run: |
@@ -85,14 +85,24 @@ jobs:
         env:
           URL: ${{ github.event.inputs.video_url }}
           AUDIO_URL: ${{ github.event.inputs.audio_url }}
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: |
           set -euo pipefail
           export PATH="$HOME/.deno/bin:$PATH"
 
           : "${URL:?Missing video_url}"
+          WORKDIR_FETCH="$(mktemp -d)"
+          trap 'rm -rf "$WORKDIR_FETCH"' EXIT
+
+          COOKIE_ARGS=()
+          if [ -n "${YOUTUBE_COOKIES:-}" ]; then
+            printf '%s\n' "$YOUTUBE_COOKIES" > "$WORKDIR_FETCH/cookies.txt"
+            COOKIE_ARGS=(--cookies "$WORKDIR_FETCH/cookies.txt")
+          fi
 
           echo "🔄 Fetching video via yt-dlp with Deno EJS solver..."
           yt-dlp \
+            "${COOKIE_ARGS[@]}" \
             --remote-components ejs:github \
             --no-playlist \
             -f "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b" \
@@ -107,6 +117,7 @@ jobs:
           if [ -n "$AUDIO_URL" ]; then
             echo "🎵 Fetching optional audio/video source..."
             yt-dlp \
+              "${COOKIE_ARGS[@]}" \
               --remote-components ejs:github \
               --extract-audio --audio-format mp3 --no-playlist \
               "$AUDIO_URL" -o "optional_audio.mp3" || true
