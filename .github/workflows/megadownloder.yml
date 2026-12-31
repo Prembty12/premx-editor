@@ -1,59 +1,122 @@
-name: YouTube to Mega via rclone
+name: rclone Mega Video Pipeline (Max 9.5GB)
 
 on:
   workflow_dispatch:
     inputs:
-      youtube_url:
-        description: 'YouTube video URL'
+      mode:
+        description: "ytdlp (save video to Mega) or connection (only check auth)"
         required: true
-        type: string
-      remote_dir:
-        description: 'Mega destination folder'
+        default: "ytdlp"
+      youtube_url_or_id:
+        description: "YouTube URL or Video ID"
+        required: true
+        default: "https://youtu.be/FUfGcZ092b0"
+      video_quality:
+        description: "Max height (e.g. 720, 1080, 1440)"
         required: false
-        default: 'PremexUploads'
-        type: string
+        default: "1080"
+      folder_path:
+        description: "Mega folder for videos"
+        required: false
+        default: "youtube"
 
 jobs:
-  download-and-upload:
+  download-and-save:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Install yt-dlp, ffmpeg, and rclone
+      - name: Install rclone
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          python -m pip install -U yt-dlp
-          curl https://rclone.org/install.sh | sudo bash
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl unzip python3
+          curl -fsSL https://rclone.org/install.sh | sudo bash
 
-      - name: Download and upload to Mega
+      - name: Install yt-dlp, ffmpeg, and JS runtime (Deno)
+        if: ${{ inputs.mode == 'ytdlp' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg nodejs
+          curl -fsSL https://deno.land/install.sh | sh
+          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
+          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          sudo chmod +x /usr/local/bin/yt-dlp
+
+      - name: Download video and save to Mega (Max 9.5GB)
         env:
           MEGA_USER: ${{ secrets.MEGA_USER }}
           MEGA_RAW_PASS: ${{ secrets.MEGA_RAW_PASS }}
-          YOUTUBE_URL: ${{ inputs.youtube_url }}
-          REMOTE_DIR: ${{ inputs.remote_dir }}
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
+          MODE: ${{ inputs.mode }}
+          YT_INPUT: ${{ inputs.youtube_url_or_id }}
+          MAX_HEIGHT: ${{ inputs.video_quality }}
+          FOLDER_PATH: ${{ inputs.folder_path }}
+        shell: bash
         run: |
           set -euo pipefail
 
-          OBSCURED_PASS=$(rclone obscure "$MEGA_RAW_PASS")
-          export RCLONE_CONFIG_MEGA_TYPE=mega
+          : "${MEGA_USER:?Missing MEGA_USER}"
+          : "${MEGA_RAW_PASS:?Missing MEGA_RAW_PASS}"
+
+          OBSCURED_PASS="$(rclone obscure "$MEGA_RAW_PASS")"
+          export RCLONE_CONFIG_MEGA_TYPE="mega"
           export RCLONE_CONFIG_MEGA_USER="$MEGA_USER"
           export RCLONE_CONFIG_MEGA_PASS="$OBSCURED_PASS"
 
-          mkdir -p workdir
-          yt-dlp \
-            -P workdir \
-            -o "%(title).120B-%(id)s.%(ext)s" \
-            "$YOUTUBE_URL"
+          CLEAN_FOLDER="${FOLDER_PATH#/}"
+          CLEAN_FOLDER="${CLEAN_FOLDER%/}"
+          [ -z "$CLEAN_FOLDER" ] && CLEAN_FOLDER="youtube"
 
-          rclone move workdir "mega:${REMOTE_DIR}" \
-            --transfers 2 \
-            --checkers 4 \
-            --delete-empty-src-dirs \
-            -v
+          echo "Remote: mega | Folder: $CLEAN_FOLDER | Mode: $MODE"
+          rclone lsd "mega:"
+
+          WORKDIR="$(mktemp -d)"
+          trap 'rm -rf "$WORKDIR"' EXIT
+
+          MAX_BYTES=10200547328
+
+          if [ "$MODE" = "ytdlp" ]; then
+            VIDEO_ID="$(echo "$YT_INPUT" | sed -n 's/.*[?&]v=\([A-Za-z0-9_-]\{11\}\).*/\1/p; s/.*youtu\.be\/\([A-Za-z0-9_-]\{11\}\).*/\1/p; s/.*\/\(shorts\|live\|embed\|v\)\/\([A-Za-z0-9_-]\{11\}\).*/\2/p' | head -n1)"
+            if [ -z "$VIDEO_ID" ]; then
+              VIDEO_ID="$YT_INPUT"
+            fi
+
+            COOKIE_ARGS=()
+            if [ -n "${YOUTUBE_COOKIES:-}" ]; then
+              printf '%s\n' "$YOUTUBE_COOKIES" > "$WORKDIR/cookies.txt"
+              COOKIE_ARGS=(--cookies "$WORKDIR/cookies.txt")
+            fi
+
+            mkdir -p "$WORKDIR/out"
+            yt-dlp \
+              "${COOKIE_ARGS[@]}" \
+              --remote-components ejs:github \
+              --max-filesize 9.5G \
+              --no-playlist \
+              -f "bv*[height<=${MAX_HEIGHT}]+ba/b[height<=${MAX_HEIGHT}]/bv*+ba/b" \
+              --merge-output-format mp4 \
+              -o "$WORKDIR/out/%(id)s.mp4" \
+              "https://www.youtube.com/watch?v=${VIDEO_ID}"
+
+            SIZE_BYTES="$(du -sb "$WORKDIR/out" | awk '{print $1}')"
+            echo "Downloaded size: $SIZE_BYTES / $MAX_BYTES bytes"
+            if [ "$SIZE_BYTES" -gt "$MAX_BYTES" ]; then
+              echo "ERROR: Exceeds 9.5 GiB limit"
+              exit 1
+            fi
+
+            rclone copy "$WORKDIR/out" "mega:${CLEAN_FOLDER}/" \
+              --max-transfer 9.5G \
+              --transfers 2 \
+              --progress
+
+            echo "Saved files in Mega:"
+            rclone ls "mega:${CLEAN_FOLDER}/" | grep "$VIDEO_ID"
+          else
+            TEST_FILE="rclone_check_${GITHUB_RUN_ID}.txt"
+            echo "ok $(date -u)" > "$WORKDIR/$TEST_FILE"
+            rclone copy "$WORKDIR/$TEST_FILE" "mega/test/"
+            rclone ls "mega/test/" | grep "$TEST_FILE"
+          fi
