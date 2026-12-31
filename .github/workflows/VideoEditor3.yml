@@ -1,4 +1,4 @@
-name: Video Editor 2
+name: Video Editor 3
 
 on:
   workflow_dispatch:
