@@ -1,0 +1,59 @@
+name: YouTube to Mega via rclone
+
+on:
+  workflow_dispatch:
+    inputs:
+      youtube_url:
+        description: 'YouTube video URL'
+        required: true
+        type: string
+      remote_dir:
+        description: 'Mega destination folder'
+        required: false
+        default: 'PremexUploads'
+        type: string
+
+jobs:
+  download-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install yt-dlp, ffmpeg, and rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install -U yt-dlp
+          curl https://rclone.org/install.sh | sudo bash
+
+      - name: Download and upload to Mega
+        env:
+          MEGA_USER: ${{ secrets.MEGA_USER }}
+          MEGA_RAW_PASS: ${{ secrets.MEGA_RAW_PASS }}
+          YOUTUBE_URL: ${{ inputs.youtube_url }}
+          REMOTE_DIR: ${{ inputs.remote_dir }}
+        run: |
+          set -euo pipefail
+
+          OBSCURED_PASS=$(rclone obscure "$MEGA_RAW_PASS")
+          export RCLONE_CONFIG_MEGA_TYPE=mega
+          export RCLONE_CONFIG_MEGA_USER="$MEGA_USER"
+          export RCLONE_CONFIG_MEGA_PASS="$OBSCURED_PASS"
+
+          mkdir -p workdir
+          yt-dlp \
+            -P workdir \
+            -o "%(title).120B-%(id)s.%(ext)s" \
+            "$YOUTUBE_URL"
+
+          rclone move workdir "mega:${REMOTE_DIR}" \
+            --transfers 2 \
+            --checkers 4 \
+            --delete-empty-src-dirs \
+            -v
