@@ -23,7 +23,7 @@
         "Battlefield": 20,
         "codModernWarfare4": 45,
         "ModernWarfare4DMZ": 15,
-        "captainpricecod": 20,
+        "captainpricecod": 25,
         "callofdutymw4": 20
     },
     "title_styles": {
@@ -36,7 +36,7 @@
         "informative": 37,
         "epic_cinematic": 40,
         "funny_roast": 70,
-        "secret_hidden": 37,
+        "secret_hidden": 40,
         "exposed": 103,
         "unbelievable": 40,
         "crazy": 28,

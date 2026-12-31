@@ -12,7 +12,7 @@ captainpricecod9 | Link: https://github.com/Prembty12/premx-editor/releases/down
 captainpricecod10 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod10.mp4
 >>>>>>> 574a316 (Real-time add link for clip captainpricecod10)
 captainpricecod12 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod12.mp4
-captainpricecod13 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod13.mp4
+
 captainpricecod14 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod14.mp4
 captainpricecod15 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod15.mp4
 captainpricecod16 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod16.mp4
