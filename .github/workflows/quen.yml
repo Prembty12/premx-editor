@@ -1,4 +1,4 @@
-name: Qwen 2.5-VL Video Analysis
+name: Qwen2.5-VL-3B-Instruct
 
 on:
   workflow_dispatch:
