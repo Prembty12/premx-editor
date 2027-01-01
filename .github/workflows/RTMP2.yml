@@ -117,7 +117,7 @@ jobs:
           export PATH="$HOME/.deno/bin:$PATH"
 
           if [ -z "${URL:-}" ]; then
-            echo "ℹ️ No video_url input provided; skipping pre-fetch (auto-rotation/RTMP.py mode)."
+            echo "ℹ️ No video_url input provided; skipping pre-fetch."
             echo "video_path=" >> "$GITHUB_OUTPUT"
             echo "cookie_path=" >> "$GITHUB_OUTPUT"
             exit 0
@@ -293,6 +293,7 @@ jobs:
           git add "*.txt" "*.json" "*.md" || true
           git add game_links_livestream/ game_links_streamed/ Manual_links/ gaming_runtime_v8/ || true
           git reset "*.mp4" || true
+          rm -f input_video.mp4 optional_audio.mp3 || true
 
           git commit -m "🤖 Stream Complete [skip ci]" || echo "No changes to commit"
           git pull --rebase origin main || true
