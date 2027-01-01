@@ -9,7 +9,7 @@ GTA68 | Link: https://github.com/Prembty12/premx-editor/releases/download/releas
 GTA69 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA69.mp4
 GTA610 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA610.mp4
 GTA611 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA611.mp4
-GTA612 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA612.mp4
+
 GTA613 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA613.mp4
 GTA614 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA614.mp4
 GTA615 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA615.mp4
@@ -23,3 +23,4 @@ GTA622 | Link: https://github.com/Prembty12/premx-editor/releases/download/relea
 GTA623 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA623.mp4
 GTA624 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA624.mp4
 GTA625 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA625.mp4
+
