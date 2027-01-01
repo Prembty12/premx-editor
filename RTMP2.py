@@ -63,19 +63,51 @@ FPS_OPT        = os.getenv("FPS", "1")
 BITRATE_REQ    = int(os.getenv("BITRATE", "8"))
 STREAM_GAP_MIN = int(os.getenv("STREAM_GAP_MIN", "2"))
 META_ARTIST    = os.getenv("META_ARTIST", "PremxGamer")
+VIDEO_QUALITY  = os.getenv("VIDEO_QUALITY", "2K").upper().strip()
+YOUTUBE_COOKIES_FILE = os.getenv("YOUTUBE_COOKIES_FILE", "").strip()
 
 DENO_REMOTES = ["ejs:github", "ejs:npm"]
 DENO_REMOTE  = os.getenv("DENO_REMOTE_COMPONENT", "").strip() or random.choice(DENO_REMOTES)
 
+QUALITY_FORMATS = {
+    "4K":    "bv*[height<=2160][ext=mp4]+ba[ext=m4a]/bv*[height<=2160]+ba/bv*[height<=1440]+ba/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
+    "2160P": "bv*[height<=2160][ext=mp4]+ba[ext=m4a]/bv*[height<=2160]+ba/bv*[height<=1440]+ba/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
+    "2K":    "bv*[height<=1440][ext=mp4]+ba[ext=m4a]/bv*[height<=1440]+ba/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
+    "1440P": "bv*[height<=1440][ext=mp4]+ba[ext=m4a]/bv*[height<=1440]+ba/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
+    "1080P": "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
+    "720P":  "bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b",
+}
+YT_DLP_FORMAT = QUALITY_FORMATS.get(VIDEO_QUALITY, QUALITY_FORMATS["2K"])
+
 def deno_fetch(url, out_tmpl, extra=""):
+    cookie_flag = f' --cookies "{YOUTUBE_COOKIES_FILE}"' if (YOUTUBE_COOKIES_FILE and os.path.exists(YOUTUBE_COOKIES_FILE)) else ""
     for comp in [DENO_REMOTE, "ejs:npm" if DENO_REMOTE == "ejs:github" else "ejs:github"]:
         rc = subprocess.run(
-            f'yt-dlp --js-runtimes deno --remote-components {comp} {extra} "{url}" -o "{out_tmpl}"',
+            f'yt-dlp --js-runtimes deno --remote-components {comp}{cookie_flag} {extra} "{url}" -o "{out_tmpl}"',
             shell=True,
         ).returncode
         if rc == 0:
             return True
     return False
+
+def resolve_video_url(url):
+    if not url or os.path.exists(url):
+        return url
+    if "youtu.be/" not in url and "youtube.com/" not in url:
+        return url
+    cookie_flag = f' --cookies "{YOUTUBE_COOKIES_FILE}"' if (YOUTUBE_COOKIES_FILE and os.path.exists(YOUTUBE_COOKIES_FILE)) else ""
+    for comp in [DENO_REMOTE, "ejs:npm" if DENO_REMOTE == "ejs:github" else "ejs:github"]:
+        r = subprocess.run(
+            f'yt-dlp --js-runtimes deno --remote-components {comp}{cookie_flag} --no-playlist -f "{YT_DLP_FORMAT}" -g "{url}"',
+            shell=True, capture_output=True, text=True, timeout=90
+        )
+        out = [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
+        if r.returncode == 0 and out:
+            log(f"🔗 Video resolved via Deno ({comp})")
+            return out[0]
+        err = (r.stderr or "").strip().splitlines()
+        log(f"⚠️ yt-dlp resolve failed ({comp}): {err[-1] if err else r.returncode}")
+    return ""
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 
@@ -273,6 +305,12 @@ def stream_direct(url, game_name):
     n = int(USE_YT) + int(USE_FB)
     if n == 0: return False
 
+    resolved = resolve_video_url(url)
+    if not resolved:
+        log("❌ Video URL resolve nahi ho paya (429 / cookies check karo).")
+        return False
+    url = resolved
+
     if os.path.exists(CACHE_FILE): os.remove(CACHE_FILE)
 
     src_dur = get_video_duration(url)
@@ -469,44 +507,4 @@ def stream_direct(url, game_name):
         
         p3 = subprocess.Popen(cmd_loop, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, universal_newlines=True)
         while p3.poll() is None:
-            if INTERRUPTED: p3.terminate(); break
-            line = p3.stderr.readline()
-            if line and ("frame=" in line or "speed=" in line):
-                log(f"   [Loop] {line.strip()[:120]}")
-        p3.wait()
-
-    if os.path.exists(CACHE_FILE): os.remove(CACHE_FILE)
-    return True
-
-def main():
-    log("=" * 62)
-    log("🎮 MASTER AGENT v37.6 — SMART CACHE (NO DISK FILL)")
-    log(f"   Loop Setup : {LOOP_MSG}")
-    log(f"   Ratio      : {RATIO} | Filter: {FILTER} | Bitrate: {BITRATE_REQ}M")
-    log(f"   FPS Lock   : {TARGET_FPS} FPS")
-    log("=" * 62)
-
-    if MANUAL_VIDEO_URL:
-        log("🎯 Using MANUAL Video URL")
-    else:
-        log("❌ No Manual URL provided.")
-        return
-
-    gap_seconds = STREAM_GAP_MIN * 60
-    if gap_seconds > 0:
-        log(f"⏳ Waiting for {STREAM_GAP_MIN} minutes before connecting...")
-        for i in range(gap_seconds, 0, -10):
-            if INTERRUPTED: return
-            if i % 60 == 0:
-                log(f"   ⏱️ Time remaining: {i // 60} minutes...")
-            time.sleep(10)
-
-    log("\n📡 Initializing Stream...")
-    ok = stream_direct(MANUAL_VIDEO_URL, "Manual_Game")
-
-    log("\n" + "=" * 62)
-    log(f"{'✅ Complete' if ok else '❌ Failed'}")
-    log("=" * 62)
-
-if __name__ == "__main__":
-    main()
+            if INTERRUPTED: p3.terminate();
