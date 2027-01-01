@@ -18,3 +18,4 @@ GTA617 | Link: https://github.com/Prembty12/premx-editor/releases/download/relea
 GTA618 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA618.mp4
 GTA619 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA619.mp4
 GTA620 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA620.mp4
+GTA621 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA621.mp4
