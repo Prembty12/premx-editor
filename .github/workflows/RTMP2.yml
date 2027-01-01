@@ -7,6 +7,10 @@ on:
         description: 'Direct Video URL (Leave blank to use auto-rotation)'
         required: false
         default: ''
+      video_quality:
+        description: 'Resolution [4K, 2K, 1080p, 720p]'
+        required: true
+        default: '2K'
       audio_url:
         description: 'Optional Audio URL (Leave blank if not needed)'
         required: false
@@ -47,10 +51,6 @@ on:
         description: 'Bitrate [8, 12, 16, 18] (Mbps)'
         required: true
         default: '12'
-      quality:
-        description: 'Video Quality [4k, 2k, 1080p, 720p]'
-        required: true
-        default: '1080p'
       gap_minutes:
         description: 'Gap before stream starts (Minutes)'
         required: true
@@ -68,12 +68,15 @@ jobs:
           fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache APT Packages
+      - name: Cache APT and Deno
         uses: actions/cache@v4
         with:
-          path: /var/cache/apt/archives
-          key: ${{ runner.os }}-apt-v1
+          path: |
+            /var/cache/apt/archives
+            /home/runner/.deno
+          key: ${{ runner.os }}-apt-deno-v1
           restore-keys: |
+            ${{ runner.os }}-apt-deno-
             ${{ runner.os }}-apt-
 
       - name: Setup Python & Cache Pip
@@ -82,35 +85,49 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: Install Deno (JS Runtime for yt-dlp EJS)
+      - name: Install System Dependencies & Deno
         run: |
-          curl -fsSL https://deno.land/install.sh | sh
-          echo "$HOME/.deno/bin" >> $GITHUB_PATH
-          $HOME/.deno/bin/deno --version
-
-      - name: Install System Dependencies
-        run: |
+          set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg curl python3-pip jq
+          sudo apt-get install -y ffmpeg curl unzip python3-pip jq
+          if ! command -v deno >/dev/null 2>&1; then
+            curl -fsSL https://deno.land/install.sh | sh
+          fi
+          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.deno/bin:$PATH"
+          deno --version || true
 
       - name: Install Python Dependencies
         run: |
-          pip install -U yt-dlp requests speedtest-cli
+          pip install -U "yt-dlp[default]" requests speedtest-cli
 
-      - name: Write YouTube Cookies (if secret exists)
+      - name: Prepare Deno Remote Rotation & Cookies
+        id: deno_setup
         env:
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+          YOUTUBE_COOKIES: "${{ secrets.YOUTUBE_COOKIES }}"
         run: |
-          if [ -n "$YT_COOKIES" ]; then
-            echo "$YT_COOKIES" > /tmp/yt_cookies.txt
-            echo "✅ YouTube cookies written to /tmp/yt_cookies.txt"
-          else
-            echo "⚠️ YT_COOKIES secret not set — running without cookies"
+          set -euo pipefail
+          REMOTES=("ejs:github" "ejs:npm")
+          IDX=$((RANDOM % ${#REMOTES[@]}))
+          PRIMARY="${REMOTES[$IDX]}"
+          FALLBACK="${REMOTES[$((1 - IDX))]}"
+
+          COOKIE_PATH=""
+          if [ -n "${YOUTUBE_COOKIES:-}" ]; then
+            COOKIE_PATH="$RUNNER_TEMP/youtube_cookies.txt"
+            printf '%s\n' "$YOUTUBE_COOKIES" > "$COOKIE_PATH"
           fi
 
-      - name: Run Master Streamer
+          {
+            echo "primary=$PRIMARY"
+            echo "fallback=$FALLBACK"
+            echo "cookie_path=$COOKIE_PATH"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run Master Streamer 2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATH: "/home/runner/.deno/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
           # Secrets Fallback
           YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
@@ -120,8 +137,14 @@ jobs:
           MANUAL_FB_KEY: "${{ inputs.fb_key }}"
           MANUAL_YT_KEY: "${{ inputs.yt_key }}"
 
+          # Deno Remote Rotation & Cookies
+          DENO_REMOTE_COMPONENT:   "${{ steps.deno_setup.outputs.primary }}"
+          DENO_FALLBACK_COMPONENT: "${{ steps.deno_setup.outputs.fallback }}"
+          YOUTUBE_COOKIES_FILE:    "${{ steps.deno_setup.outputs.cookie_path }}"
+
           # Inputs Mapping
           MANUAL_VIDEO_URL: "${{ inputs.video_url }}"
+          VIDEO_QUALITY:    "${{ inputs.video_quality }}"
           AUDIO_URL:        "${{ inputs.audio_url }}"
 
           STREAM_MODE:    "${{ inputs.stream_mode }}"
@@ -131,34 +154,8 @@ jobs:
           SPEED:          "${{ inputs.speed }}"
           FPS:            "${{ inputs.fps }}"
           BITRATE:        "${{ inputs.bitrate }}"
-          QUALITY:        "${{ inputs.quality }}"
           STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
-
-          # Cookie file path (empty if not set)
-          YT_COOKIES_FILE: "/tmp/yt_cookies.txt"
-        run: |
-          # Rotate EJS remote components to avoid YouTube IP/key blocks
-          REMOTE_COMPONENTS=("ejs:github" "ejs:npm")
-          RAND_IDX=$((RANDOM % ${#REMOTE_COMPONENTS[@]}))
-          NEW_REMOTE_ID="${REMOTE_COMPONENTS[$RAND_IDX]}"
-          FALLBACK_REMOTE_ID="${REMOTE_COMPONENTS[$((1 - RAND_IDX))]}"
-          export YTDLP_REMOTE_ID="$NEW_REMOTE_ID"
-          export YTDLP_FALLBACK_REMOTE_ID="$FALLBACK_REMOTE_ID"
-          export YTDLP_JS_RUNTIME="deno"
-
-          # Cookie file only if it exists and is non-empty
-          if [ -s "$YT_COOKIES_FILE" ]; then
-            export YTDLP_COOKIES="$YT_COOKIES_FILE"
-            echo "🍪 Cookies enabled"
-          else
-            export YTDLP_COOKIES=""
-            echo "🍪 No cookies — running anonymous"
-          fi
-
-          echo "🔀 Using remote component: $NEW_REMOTE_ID (fallback: $FALLBACK_REMOTE_ID)"
-          echo "🎬 Quality: $QUALITY"
-
-          python RTMP.py
+        run: python RTMP.py
 
       - name: Commit Streamed Links (Safe - No Videos)
         if: always()
