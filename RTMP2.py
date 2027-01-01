@@ -16,7 +16,6 @@ import subprocess
 import threading
 import shutil
 import tempfile
-from urllib.parse import urlparse
 from collections import deque
 from datetime import datetime, timedelta, timezone
 
@@ -64,66 +63,19 @@ FPS_OPT        = os.getenv("FPS", "1")
 BITRATE_REQ    = int(os.getenv("BITRATE", "8"))
 STREAM_GAP_MIN = int(os.getenv("STREAM_GAP_MIN", "2"))
 META_ARTIST    = os.getenv("META_ARTIST", "PremxGamer")
-VIDEO_QUALITY  = os.getenv("VIDEO_QUALITY", "2K").upper().strip()
-YOUTUBE_COOKIES_FILE = os.getenv("YOUTUBE_COOKIES_FILE", "").strip()
-YT_PROXY       = os.getenv("YT_PROXY", "").strip()
 
-DENO_REMOTE_COMPONENTS = ["ejs:github", "ejs:npm"]
-DENO_REMOTE_COMPONENT = os.getenv("DENO_REMOTE_COMPONENT", "").strip() or random.choice(DENO_REMOTE_COMPONENTS)
-DENO_FALLBACK_COMPONENT = os.getenv("DENO_FALLBACK_COMPONENT", "").strip() or (
-    "ejs:npm" if DENO_REMOTE_COMPONENT == "ejs:github" else "ejs:github"
-)
+DENO_REMOTES = ["ejs:github", "ejs:npm"]
+DENO_REMOTE  = os.getenv("DENO_REMOTE_COMPONENT", "").strip() or random.choice(DENO_REMOTES)
 
-QUALITY_FORMATS = {
-    "4K":    "bv*[height<=2160][ext=mp4]+ba[ext=m4a]/bv*[height<=2160]+ba/bv*[height<=1440]+ba/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
-    "2160P": "bv*[height<=2160][ext=mp4]+ba[ext=m4a]/bv*[height<=2160]+ba/bv*[height<=1440]+ba/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
-    "2K":    "bv*[height<=1440][ext=mp4]+ba[ext=m4a]/bv*[height<=1440]+ba/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
-    "1440P": "bv*[height<=1440][ext=mp4]+ba[ext=m4a]/bv*[height<=1440]+ba/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
-    "1080P": "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/bv*[height<=720]+ba/b",
-    "720P":  "bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b",
-}
-YT_DLP_FORMAT = QUALITY_FORMATS.get(VIDEO_QUALITY, QUALITY_FORMATS["2K"])
-
-def deno_ytdlp_args(remote_id):
-    return f'--js-runtimes deno --remote-components {remote_id}'
-
-def resolve_youtube_stream(url, cookies_file=""):
-    if not url or os.path.exists(url):
-        return url
-    host = (urlparse(url).hostname or "").lower()
-    if "youtu.be" not in host and "youtube.com" not in host:
-        return url
-
-    remotes = [r for r in dict.fromkeys([DENO_REMOTE_COMPONENT, DENO_FALLBACK_COMPONENT]) if r]
-    for remote in remotes:
-        cmd = [
-            "yt-dlp",
-            "--js-runtimes", "deno",
-            "--remote-components", remote,
-            "--no-playlist",
-            "--no-warnings",
-            "--retries", "2",
-            "--extractor-retries", "2",
-            "-f", YT_DLP_FORMAT,
-            "-g",
-        ]
-        if cookies_file and os.path.exists(cookies_file):
-            cmd.extend(["--cookies", cookies_file])
-        if YT_PROXY:
-            cmd.extend(["--proxy", YT_PROXY])
-        cmd.append(url)
-
-        try:
-            res = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
-            lines = [ln.strip() for ln in (res.stdout or "").splitlines() if ln.strip()]
-            if res.returncode == 0 and lines:
-                log(f"🔗 Resolved via yt-dlp ({remote})")
-                return lines[0]
-            err = (res.stderr or "").strip().splitlines()
-            log(f"⚠️ yt-dlp resolve failed ({remote}): {err[-1] if err else res.returncode}")
-        except Exception as e:
-            log(f"⚠️ yt-dlp resolve error ({remote}): {e}")
-    return ""
+def deno_fetch(url, out_tmpl, extra=""):
+    for comp in [DENO_REMOTE, "ejs:npm" if DENO_REMOTE == "ejs:github" else "ejs:github"]:
+        rc = subprocess.run(
+            f'yt-dlp --js-runtimes deno --remote-components {comp} {extra} "{url}" -o "{out_tmpl}"',
+            shell=True,
+        ).returncode
+        if rc == 0:
+            return True
+    return False
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 
@@ -227,10 +179,8 @@ def get_network_speeds():
         return 0, 0
 
 def measure_cpu_speed(url, vf_chain, flags, secs=12):
-    is_local = os.path.exists(url)
-    in_arg = f'-i "{url}"' if is_local else f'-thread_queue_size 8192 -i "{url}"'
-    cmd = (f'ffmpeg -hide_banner -loglevel error -t {secs} {in_arg} '
-           f'-filter_complex "[0:v]{vf_chain}[vid]" -map "[vid]" '
+    cmd = (f'ffmpeg -hide_banner -loglevel error -t {secs} -thread_queue_size 8192 '
+           f'-i "{url}" -filter_complex "[0:v]{vf_chain}[vid]" -map "[vid]" '
            f'{flags} -an -f null - -progress pipe:1 -nostats')
     speeds = []
     try:
@@ -321,18 +271,11 @@ class ByteBuffer:
 # ═══════════════════════════════════════════════════════════
 def stream_direct(url, game_name):
     n = int(USE_YT) + int(USE_FB)
-    if n == 0:
-        log("❌ No stream key configured for selected STREAM_MODE.")
-        return False
-
-    src_url = resolve_youtube_stream(url, YOUTUBE_COOKIES_FILE)
-    if not src_url:
-        log("❌ YouTube URL resolve nahi ho paya (429 / cookies / proxy check karo).")
-        return False
+    if n == 0: return False
 
     if os.path.exists(CACHE_FILE): os.remove(CACHE_FILE)
 
-    src_dur = get_video_duration(src_url)
+    src_dur = get_video_duration(url)
 
     _, upload = get_network_speeds()
     bitrate = BITRATE_REQ
@@ -346,7 +289,7 @@ def stream_direct(url, game_name):
     log("🔍 Pre-Flight Test: Checking CPU...")
 
     chosen = FILTER
-    speed = measure_cpu_speed(src_url, build_vf(chosen), flags)
+    speed = measure_cpu_speed(url, build_vf(chosen), flags)
     log(f"   🖥️ Filter {chosen} | CPU Speed: {speed:.2f}x")
     if speed <= 0: speed = 0.3
     chosen_speed = speed
@@ -373,12 +316,8 @@ def stream_direct(url, game_name):
     log(f"✅ Your settings: Filter {chosen} | Bitrate {bitrate}M | CPU {chosen_speed:.2f}x")
     log(f"⚙️ Smart Buffer: {chosen_buf} sec ({chosen_buf / 60:.1f} min) = {target_bytes / (1024*1024):.0f} MB")
 
-    is_local = os.path.exists(src_url)
-    if is_local:
-        inputs = f'-thread_queue_size 16384 -i "{src_url}" '
-    else:
-        inputs = (f'-rtbufsize 2G -thread_queue_size 16384 '
-                  f'-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -i "{src_url}" ')
+    inputs = (f'-rtbufsize 2G -thread_queue_size 16384 '
+              f'-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -i "{url}" ')
 
     filter_complex = ""
     audio_map = ""
@@ -386,16 +325,7 @@ def stream_direct(url, game_name):
     audio_file_exists = False
 
     if AUDIO_URL:
-        for remote_id in (DENO_REMOTE_COMPONENT, DENO_FALLBACK_COMPONENT):
-            log(f"🎲 Deno audio fetch remote: {remote_id}")
-            cookie_flag = f' --cookies "{YOUTUBE_COOKIES_FILE}"' if (YOUTUBE_COOKIES_FILE and os.path.exists(YOUTUBE_COOKIES_FILE)) else ""
-            proxy_flag = f' --proxy "{YT_PROXY}"' if YT_PROXY else ""
-            rc = subprocess.run(
-                f'yt-dlp {deno_ytdlp_args(remote_id)}{cookie_flag}{proxy_flag} -f "{YT_DLP_FORMAT}" --extract-audio --audio-format mp3 "{AUDIO_URL}" -o "optional_audio.%(ext)s"',
-                shell=True,
-            ).returncode
-            if rc == 0 and os.path.exists("optional_audio.mp3"):
-                break
+        deno_fetch(AUDIO_URL, "optional_audio.%(ext)s", "--extract-audio --audio-format mp3")
         if os.path.exists("optional_audio.mp3"):
             audio_file_exists = True
             inputs += '-thread_queue_size 4096 -stream_loop -1 -i "optional_audio.mp3" '
@@ -449,7 +379,7 @@ def stream_direct(url, game_name):
     threading.Thread(target=read_p2_logs, daemon=True).start()
 
     buf = ByteBuffer(cap_bytes=target_bytes + 128 * 1024 * 1024, directory=BUF_DIR)
-
+    
     # 🔥 SMART CACHE: Only open file if loop is needed
     cache_f = None
     if PLAYS == 0 or PLAYS > 1:
@@ -475,7 +405,6 @@ def stream_direct(url, game_name):
 
     log(f"   $ Buffering Data (Target: {target_bytes / (1024*1024):.1f} MB)...")
     last_log = 0
-    streamed_bytes = 0
     try:
         while buf.size < target_bytes and not buf.done and not INTERRUPTED:
             time.sleep(1)
@@ -499,7 +428,6 @@ def stream_direct(url, game_name):
                 starved = False
                 p2.stdin.write(b)
                 p2.stdin.flush()
-                streamed_bytes += len(b)
                 if time.time() - last_status >= 30:
                     last_status = time.time()
                     log(f"   📊 Buffer left: {buf.size / bytes_per_sec:.0f}s ({buf.size / (1024*1024):.0f} MB)")
@@ -507,10 +435,8 @@ def stream_direct(url, game_name):
             log("✅ First Play finished.")
     except BrokenPipeError:
         log("❌ Stream pipe toot gayi (platform ne disconnect kiya).")
-        return False
     except Exception as e:
         log(f"❌ Pipeline Error: {e}")
-        return False
     finally:
         try: p2.stdin.close()
         except Exception: pass
@@ -520,16 +446,12 @@ def stream_direct(url, game_name):
         buf.cleanup()
         if os.path.exists("optional_audio.mp3"): os.remove("optional_audio.mp3")
 
-    if streamed_bytes == 0:
-        log("❌ Koi stream data send nahi hua (input open/429 fail).")
-        return False
-
     # ═══════════════════════════════════════════════════════════
     # PHASE 3: SMART LOOP FROM CACHE (0% CPU)
     # ═══════════════════════════════════════════════════════════
     if (PLAYS == 0 or PLAYS > 1) and os.path.exists(CACHE_FILE):
         log("\n🔄 PHASE 3: LOOPING FROM DISK CACHE (0% CPU LOAD)...")
-
+        
         log("   ⏳ Waiting for cache file to finalize...")
         last_size = -1
         for _ in range(15):
@@ -544,7 +466,7 @@ def stream_direct(url, game_name):
         loop_arg = f"-stream_loop {loops_to_do} " if loops_to_do != -1 else "-stream_loop -1 "
 
         cmd_loop = f'ffmpeg -hide_banner -loglevel info -stats {loop_arg}-re -i "{CACHE_FILE}" -c copy -flvflags no_duration_filesize {out_format}'
-
+        
         p3 = subprocess.Popen(cmd_loop, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, universal_newlines=True)
         while p3.poll() is None:
             if INTERRUPTED: p3.terminate(); break
@@ -562,15 +484,13 @@ def main():
     log(f"   Loop Setup : {LOOP_MSG}")
     log(f"   Ratio      : {RATIO} | Filter: {FILTER} | Bitrate: {BITRATE_REQ}M")
     log(f"   FPS Lock   : {TARGET_FPS} FPS")
-    log(f"   Quality    : {VIDEO_QUALITY}")
-    log(f"   Deno Remote: {DENO_REMOTE_COMPONENT} (fallback: {DENO_FALLBACK_COMPONENT})")
     log("=" * 62)
 
     if MANUAL_VIDEO_URL:
         log("🎯 Using MANUAL Video URL")
     else:
         log("❌ No Manual URL provided.")
-        sys.exit(1)
+        return
 
     gap_seconds = STREAM_GAP_MIN * 60
     if gap_seconds > 0:
@@ -587,8 +507,6 @@ def main():
     log("\n" + "=" * 62)
     log(f"{'✅ Complete' if ok else '❌ Failed'}")
     log("=" * 62)
-    if not ok:
-        sys.exit(1)
 
 if __name__ == "__main__":
     main()
