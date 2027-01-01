@@ -5,23 +5,23 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 38.65
+        "view_share_percentage": 37.7
     },
     {
         "rank": 2,
         "game_name": "codModernWarfare4",
-        "total_views": 1381,
+        "total_views": 1399,
         "uploaded_videos": 27,
         "avg_views_per_video": 51,
-        "view_share_percentage": 22.62
+        "view_share_percentage": 22.35
     },
     {
         "rank": 3,
         "game_name": "captainpricecod",
-        "total_views": 847,
-        "uploaded_videos": 6,
-        "avg_views_per_video": 141,
-        "view_share_percentage": 13.87
+        "total_views": 901,
+        "uploaded_videos": 7,
+        "avg_views_per_video": 128,
+        "view_share_percentage": 14.39
     },
     {
         "rank": 4,
@@ -29,23 +29,23 @@
         "total_views": 530,
         "uploaded_videos": 52,
         "avg_views_per_video": 10,
-        "view_share_percentage": 8.68
+        "view_share_percentage": 8.47
     },
     {
         "rank": 5,
+        "game_name": "callofdutymw4",
+        "total_views": 520,
+        "uploaded_videos": 7,
+        "avg_views_per_video": 74,
+        "view_share_percentage": 8.31
+    },
+    {
+        "rank": 6,
         "game_name": "MarvelsSpiderMan2",
         "total_views": 440,
         "uploaded_videos": 56,
         "avg_views_per_video": 7,
-        "view_share_percentage": 7.21
-    },
-    {
-        "rank": 6,
-        "game_name": "callofdutymw4",
-        "total_views": 438,
-        "uploaded_videos": 7,
-        "avg_views_per_video": 62,
-        "view_share_percentage": 7.17
+        "view_share_percentage": 7.03
     },
     {
         "rank": 7,
@@ -53,7 +53,7 @@
         "total_views": 110,
         "uploaded_videos": 0,
         "avg_views_per_video": 0,
-        "view_share_percentage": 1.8
+        "view_share_percentage": 1.76
     },
     {
         "rank": 8,
