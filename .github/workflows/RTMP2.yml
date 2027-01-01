@@ -76,7 +76,7 @@ jobs:
             /usr/local/bin/yt-dlp
             /usr/bin/ffmpeg
             /home/runner/.deno
-          key: ${{ runner.os }}-video-tools-v9
+          key: ${{ runner.os }}-video-tools-v10
 
       - name: Install & Update Tools (yt-dlp, FFmpeg, Deno)
         run: |
@@ -103,15 +103,16 @@ jobs:
       - name: Install Python Dependencies
         run: |
           set -euo pipefail
-          pip install -U requests speedtest-cli
+          pip install -U "yt-dlp[default]" requests speedtest-cli
 
-      - name: Fetch Video via yt-dlp & Deno (Strict Quality + Fallback)
+      - name: Fetch Video via yt-dlp & Deno (Single Pass + Fallback)
         id: fetch_video
         env:
           URL: "${{ github.event.inputs.video_url }}"
           AUDIO_URL: "${{ github.event.inputs.audio_url }}"
           VIDEO_QUALITY: "${{ github.event.inputs.video_quality }}"
           YOUTUBE_COOKIES: "${{ secrets.YOUTUBE_COOKIES }}"
+          YT_PROXY: "${{ secrets.YT_PROXY }}"
         run: |
           set -euo pipefail
           export PATH="$HOME/.deno/bin:$PATH"
@@ -120,6 +121,7 @@ jobs:
             echo "ℹ️ No video_url input provided; skipping pre-fetch."
             echo "video_path=" >> "$GITHUB_OUTPUT"
             echo "cookie_path=" >> "$GITHUB_OUTPUT"
+            echo "fmt=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -134,12 +136,24 @@ jobs:
             COOKIE_ARGS=(--cookies "$COOKIE_PATH")
           fi
 
+          PROXY_ARGS=()
+          if [ -n "${YT_PROXY:-}" ]; then
+            PROXY_ARGS=(--proxy "$YT_PROXY")
+          fi
+
           case "${VIDEO_QUALITY^^}" in
-            4K|2160P) TIERS=("4K:2160" "2K:1440" "1080p:1080" "720p:720" "BEST:0") ;;
-            2K|1440P) TIERS=("2K:1440" "1080p:1080" "720p:720" "BEST:0") ;;
-            1080P)    TIERS=("1080p:1080" "720p:720" "BEST:0") ;;
-            720P)     TIERS=("720p:720" "BEST:0") ;;
-            *)        TIERS=("1080p:1080" "720p:720" "BEST:0") ;;
+            4K|2160P)
+              FMT='bv*[height<=2160][ext=mp4]+ba[ext=m4a]/bv*[height<=2160]+ba/b[height<=2160]/b'
+              ;;
+            2K|1440P)
+              FMT='bv*[height<=1440][ext=mp4]+ba[ext=m4a]/bv*[height<=1440]+ba/b[height<=1440]/b'
+              ;;
+            720P)
+              FMT='bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b'
+              ;;
+            *)
+              FMT='bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b'
+              ;;
           esac
 
           REMOTE_COMPONENTS=("ejs:github" "ejs:npm")
@@ -152,62 +166,44 @@ jobs:
 
           FETCHED_VIDEO=0
           ACTIVE_COMP=""
-          SELECTED_TIER=""
-
-          for TIER in "${TIERS[@]}"; do
-            LABEL="${TIER%%:*}"
-            HEIGHT="${TIER##*:}"
-
-            if [ "$HEIGHT" -gt 0 ]; then
-              FMT="bv*[height=${HEIGHT}][ext=mp4]+ba[ext=m4a]/bv*[height=${HEIGHT}]+ba"
-            else
-              FMT="bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b"
+          for COMP in "$NEW_REMOTE_ID" "$FALLBACK_REMOTE_ID"; do
+            rm -f "input_video.mp4"
+            echo "🔄 Fetching via yt-dlp with remote ID: $COMP..."
+            if yt-dlp \
+              "${COOKIE_ARGS[@]}" \
+              "${PROXY_ARGS[@]}" \
+              --js-runtimes deno \
+              --remote-components "$COMP" \
+              --no-playlist \
+              --retries 2 \
+              --extractor-retries 2 \
+              --sleep-requests 1 \
+              --sleep-interval 2 \
+              -f "$FMT" \
+              --merge-output-format mp4 \
+              "$URL" -o "input_video.mp4" && [ -s "input_video.mp4" ]; then
+              FETCHED_VIDEO=1
+              ACTIVE_COMP="$COMP"
+              echo "✅ Fetched video using Remote ID: $ACTIVE_COMP"
+              break
             fi
-
-            if [ "$LABEL" != "${VIDEO_QUALITY^^}" ]; then
-              echo "⚠️ ${VIDEO_QUALITY} available nahi mila, ab ${LABEL} try kar raha hoon..."
-            fi
-
-            for COMP in "$NEW_REMOTE_ID" "$FALLBACK_REMOTE_ID"; do
-              echo "🔎 Checking ${LABEL} with remote ID: $COMP"
-              yt-dlp \
-                "${COOKIE_ARGS[@]}" \
-                --remote-components "$COMP" \
-                --no-playlist \
-                --skip-download \
-                -f "$FMT" \
-                --print "Selected Format -> id=%(format_id)s | height=%(height)sp | ext=%(ext)s | vcodec=%(vcodec)s | acodec=%(acodec)s" \
-                "$URL" || true
-
-              rm -f "input_video.mp4"
-              if yt-dlp \
-                "${COOKIE_ARGS[@]}" \
-                --remote-components "$COMP" \
-                --no-playlist \
-                -f "$FMT" \
-                --merge-output-format mp4 \
-                "$URL" -o "input_video.mp4" && [ -s "input_video.mp4" ]; then
-                FETCHED_VIDEO=1
-                ACTIVE_COMP="$COMP"
-                SELECTED_TIER="$LABEL"
-                echo "✅ Downloaded ${LABEL} using Remote ID: $ACTIVE_COMP"
-                break 2
-              fi
-              echo "⚠️ Failed ${LABEL} with $COMP, trying next..."
-            done
+            echo "⚠️ Failed with $COMP, waiting 5s before fallback..."
+            sleep 5
           done
 
           if [ "$FETCHED_VIDEO" -ne 1 ] || [ ! -s "input_video.mp4" ]; then
-            echo "Error: Failed to fetch video with all quality tiers and remote components!"
+            echo "❌ Failed to fetch video (429/403 rate limit or unavailable)."
             exit 1
           fi
 
           HAS_AUDIO=$(ffmpeg -i "input_video.mp4" 2>&1 | grep -c "Audio:" || true)
           if [ "$HAS_AUDIO" -eq 0 ]; then
-            echo "⚠️ Video mein audio nahi mila! Best available audio download karke merge kar raha hoon..."
+            echo "⚠️ Video mein audio nahi mila! Fallback audio merge kar raha hoon..."
             rm -f "fallback_audio.m4a"
             yt-dlp \
               "${COOKIE_ARGS[@]}" \
+              "${PROXY_ARGS[@]}" \
+              --js-runtimes deno \
               --remote-components "$ACTIVE_COMP" \
               --no-playlist \
               -f "ba/b" \
@@ -230,6 +226,8 @@ jobs:
             echo "🎵 Fetching optional audio source (Remote ID: $ACTIVE_COMP)..."
             yt-dlp \
               "${COOKIE_ARGS[@]}" \
+              "${PROXY_ARGS[@]}" \
+              --js-runtimes deno \
               --remote-components "$ACTIVE_COMP" \
               --extract-audio --audio-format mp3 --audio-quality 0 --no-playlist \
               "$AUDIO_URL" -o "optional_audio.mp3" || true
@@ -241,7 +239,7 @@ jobs:
             fi
           fi
 
-          echo "📊 Final input_video.mp4 info (Quality: $SELECTED_TIER | Remote ID: $ACTIVE_COMP):"
+          echo "📊 Final input_video.mp4 info (Remote ID: $ACTIVE_COMP):"
           ffmpeg -i "input_video.mp4" 2>&1 | grep -E "Stream #0:|Duration:" || true
 
           {
@@ -249,6 +247,7 @@ jobs:
             echo "cookie_path=$COOKIE_PATH"
             echo "primary_remote=$NEW_REMOTE_ID"
             echo "fallback_remote=$FALLBACK_REMOTE_ID"
+            echo "fmt=$FMT"
           } >> "$GITHUB_OUTPUT"
 
       - name: Run Master Streamer
@@ -265,6 +264,7 @@ jobs:
           YOUTUBE_COOKIES_FILE:    "${{ steps.fetch_video.outputs.cookie_path }}"
           DENO_REMOTE_COMPONENT:   "${{ steps.fetch_video.outputs.primary_remote }}"
           DENO_FALLBACK_COMPONENT: "${{ steps.fetch_video.outputs.fallback_remote }}"
+          YT_DLP_FORMAT:           "${{ steps.fetch_video.outputs.fmt }}"
           VIDEO_QUALITY:           "${{ github.event.inputs.video_quality }}"
 
           # Manual Keys (Inputs)
