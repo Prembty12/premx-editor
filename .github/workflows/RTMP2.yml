@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: 'YouTube Link or Direct Video URL (Leave blank for auto-rotation)'
+        description: 'YouTube Link or Direct Video URL (Leave blank to use auto-rotation)'
         required: false
         default: ''
       video_quality:
@@ -98,7 +98,7 @@ jobs:
       - name: Install Python Dependencies
         run: |
           set -euo pipefail
-          pip install -U yt-dlp requests speedtest-cli
+          pip install -U "yt-dlp[default]" requests speedtest-cli
 
       - name: Prepare yt-dlp Quality, Deno & Optional Cookies
         id: prep_yt
@@ -141,10 +141,6 @@ jobs:
             echo "fallback_remote=$FALLBACK_REMOTE"
             echo "cookie_path=$COOKIE_PATH"
           } >> "$GITHUB_OUTPUT"
-
-          echo "Quality: $VIDEO_QUALITY | Remote: $PRIMARY_REMOTE (fallback: $FALLBACK_REMOTE)"
-          deno --version || true
-          yt-dlp --version
 
       - name: Run Master Streamer
         env:
