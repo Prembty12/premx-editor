@@ -5310,5 +5310,17 @@
             "post_link": "https://www.facebook.com/reel/3057590551240076/",
             "platform": "Facebook"
         }
+    ],
+    "GTA6": [
+        {
+            "timestamp": "2027-01-02 12:59:56 AM",
+            "style": "aggressive",
+            "ai_title": "\ud83c\udfae GTA6 Gameplay | #GTA6",
+            "actual_posted_title": "Stolen Car GPS Tracker & Police Chase in GTA 6 #gta6",
+            "views": 110,
+            "source_link": "https://github.com/Prembty12/premx-editor/releases/download/release-GTA6/GTA61.mp4",
+            "post_link": "https://www.instagram.com/reel/DgB_eNJoYzE/",
+            "platform": "Instagram"
+        }
     ]
 }
