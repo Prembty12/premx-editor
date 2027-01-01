@@ -10,7 +10,7 @@ on:
       video_url:
         description: 'Direct MP4 URL (download hoga agar local file na ho)'
         required: false
-        default: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+        default: 'https://videos.pexels.com/video-files/3191572/3191572-sd_640_360_25fps.mp4'
       repo_id:
         description: 'Hugging Face GGUF repo ID'
         required: false
@@ -45,7 +45,7 @@ jobs:
       - name: Install system tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl cmake build-essential git
+          sudo apt-get install -y curl cmake build-essential git ffmpeg
 
       - name: Cache llama.cpp source and build
         uses: actions/cache@v4
@@ -115,13 +115,17 @@ jobs:
               try:
                   with urllib.request.urlopen(req, timeout=90) as resp, open(dest, "wb") as f:
                       shutil.copyfileobj(resp, f)
-                  return
               except Exception as e:
                   print(f"[WARN] urllib download failed ({e}), trying curl...", flush=True)
-              subprocess.run(
-                  ["curl", "-fL", "-A", headers["User-Agent"], "-o", str(dest), url],
-                  check=True,
-              )
+                  subprocess.run(
+                      ["curl", "-fL", "-A", headers["User-Agent"], "-o", str(dest), url],
+                      check=True,
+                  )
+              if not dest.exists() or dest.stat().st_size < 10240:
+                  raise RuntimeError(f"Downloaded video looks invalid/empty: {dest}")
+              head = dest.read_bytes()[:16]
+              if b"ftyp" not in head and not head.startswith(b"\x00\x00\x00"):
+                  print(f"[WARN] Unusual MP4 header bytes: {head!r}", flush=True)
 
           print("========== 1. VIDEO INPUT ==========", flush=True)
           if not resolved_video.exists():
