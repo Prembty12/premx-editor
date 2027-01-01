@@ -47,17 +47,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y curl cmake build-essential git
 
-      - name: Cache llama.cpp build
+      - name: Cache llama.cpp source and build
         uses: actions/cache@v4
         with:
-          path: ~/llama.cpp/build
-          key: llama-cpp-${{ runner.os }}-v1
+          path: ~/llama.cpp
+          key: llama-cpp-${{ runner.os }}-v2
           restore-keys: |
-            llama-cpp-${{ runner.os }}-
+            llama-cpp-${{ runner.os }}-v2-
 
       - name: Build llama.cpp
         run: |
-          if [ ! -d ~/llama.cpp ]; then
+          set -e
+          if [ ! -f ~/llama.cpp/CMakeLists.txt ]; then
+            rm -rf ~/llama.cpp
             git clone --depth 1 https://github.com/ggml-org/llama.cpp.git ~/llama.cpp
           fi
           cmake -S ~/llama.cpp -B ~/llama.cpp/build -DLLAMA_CURL=ON
@@ -173,7 +175,7 @@ jobs:
 
           if not mtmd_cli.exists() or not mmproj_path or not video_flag:
               msg = (
-                  "DIRECT_VIDEO_UNSUPPORTED: Is llama-mtmd-cli build mein bina frame extraction "
+                  "DIRECT_VIDEO_UNSUPPORTED: Is llama.cpp build mein bina frame extraction "
                   "ke direct video pass karne ka flag nahi mila."
               )
               print(f"[ERROR] {msg}", flush=True)
