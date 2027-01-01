@@ -1,4 +1,4 @@
-name: LFM3-Omni-2B GGUF Video Analysis
+name: LFM3-Omni-2B Direct Video Final
 
 on:
   workflow_dispatch:
@@ -8,23 +8,19 @@ on:
         required: false
         default: 'samples/clip.mp4'
       video_url:
-        description: 'Direct MP4 URL (optional fallback agar repo mein file na ho)'
+        description: 'Direct MP4 URL (download hoga agar local file na ho)'
         required: false
         default: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
-      fps:
-        description: 'Frames per second to extract'
-        required: false
-        default: '0.5'
       repo_id:
         description: 'Hugging Face GGUF repo ID'
         required: false
         default: 'LiquidAI/LFM3-Omni-2B-GGUF'
       gguf_file:
-        description: 'GGUF model filename (Q8_0 default, Q4_K_M fallback)'
+        description: 'GGUF model filename'
         required: false
         default: 'LFM3-Omni-2B-Q8_0.gguf'
       mmproj_file:
-        description: 'Multimodal projector GGUF filename (optional if bundled/not required)'
+        description: 'Multimodal projector GGUF filename'
         required: false
         default: 'mmproj-LFM3-Omni-2B-F16.gguf'
       prompt:
@@ -49,7 +45,7 @@ jobs:
       - name: Install system tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg curl cmake build-essential git
+          sudo apt-get install -y curl cmake build-essential git
 
       - name: Cache llama.cpp build
         uses: actions/cache@v4
@@ -79,19 +75,18 @@ jobs:
         run: |
           python -m pip install --upgrade pip huggingface_hub
 
-      - name: Run LFM3-Omni-2B GGUF Video Analysis
+      - name: Run Direct Video Test & Print Full Terminal Output
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_HOME: /home/runner/.cache/huggingface
           VIDEO_PATH: ${{ inputs.video_path }}
           VIDEO_URL: ${{ inputs.video_url }}
-          FPS: ${{ inputs.fps }}
           REPO_ID: ${{ inputs.repo_id }}
           GGUF_FILE: ${{ inputs.gguf_file }}
           MMPROJ_FILE: ${{ inputs.mmproj_file }}
           USER_PROMPT: ${{ inputs.prompt }}
         run: |
-          python - << 'EOF'
+          python -u - << 'EOF'
           import os
           import shutil
           import subprocess
@@ -101,7 +96,6 @@ jobs:
 
           video_path = os.environ.get("VIDEO_PATH", "").strip()
           video_url = os.environ.get("VIDEO_URL", "").strip()
-          fps = float(os.environ.get("FPS", "0.5"))
           repo_id = os.environ.get("REPO_ID", "LiquidAI/LFM3-Omni-2B-GGUF").strip()
           gguf_file = os.environ.get("GGUF_FILE", "LFM3-Omni-2B-Q8_0.gguf").strip()
           mmproj_file = os.environ.get("MMPROJ_FILE", "").strip()
@@ -117,103 +111,110 @@ jobs:
               }
               req = urllib.request.Request(url, headers=headers)
               try:
-                  with urllib.request.urlopen(req, timeout=60) as resp, open(dest, "wb") as f:
+                  with urllib.request.urlopen(req, timeout=90) as resp, open(dest, "wb") as f:
                       shutil.copyfileobj(resp, f)
                   return
               except Exception as e:
-                  print(f"urllib download failed ({e}), trying curl...")
+                  print(f"[WARN] urllib download failed ({e}), trying curl...", flush=True)
               subprocess.run(
                   ["curl", "-fL", "-A", headers["User-Agent"], "-o", str(dest), url],
                   check=True,
               )
 
+          print("========== 1. VIDEO INPUT ==========", flush=True)
           if not resolved_video.exists():
               if video_url:
-                  print(f"Local file nahi mili, URL se download kar raha hai: {video_url}")
+                  print(f"[INFO] Downloading video from URL: {video_url}", flush=True)
                   resolved_video = Path("downloaded_input.mp4")
                   download_video(video_url, resolved_video)
               else:
-                  raise FileNotFoundError(
-                      f"Video file nahi mili: '{video_path}' aur 'video_url' bhi khali hai."
-                  )
+                  raise FileNotFoundError(f"Video not found: '{video_path}' and 'video_url' is empty.")
+          print(f"[OK] Video ready: {resolved_video} ({resolved_video.stat().st_size} bytes)", flush=True)
 
-          frames_dir = Path("tmp_frames")
-          if frames_dir.exists():
-              shutil.rmtree(frames_dir)
-          frames_dir.mkdir(parents=True, exist_ok=True)
-
-          subprocess.run(
-              [
-                  "ffmpeg", "-y",
-                  "-i", str(resolved_video),
-                  "-vf", f"fps={fps},scale=640:-1",
-                  str(frames_dir / "frame_%04d.jpg")
-              ],
-              check=True,
-          )
-
-          frame_paths = sorted(frames_dir.glob("frame_*.jpg"))[:16]
-          if not frame_paths:
-              raise RuntimeError("Koi frame extract nahi ho paya.")
-
-          print(f"Downloading {gguf_file} from {repo_id}...")
+          print("========== 2. MODEL DOWNLOAD ==========", flush=True)
           model_path = hf_hub_download(repo_id=repo_id, filename=gguf_file, token=token)
+          print(f"[OK] Model: {model_path}", flush=True)
 
           mmproj_path = None
           if mmproj_file:
               try:
-                  print(f"Downloading {mmproj_file} from {repo_id}...")
                   mmproj_path = hf_hub_download(repo_id=repo_id, filename=mmproj_file, token=token)
+                  print(f"[OK] mmproj: {mmproj_path}", flush=True)
               except Exception as e:
-                  print(f"mmproj download skipped ({e})")
+                  print(f"[WARN] mmproj download failed: {e}", flush=True)
+
+          mtmd_cli = Path.home() / "llama.cpp/build/bin/llama-mtmd-cli"
+          threads = str(max(1, os.cpu_count() or 2))
+
+          print("========== 3. CLI HELP & FLAG CHECK ==========", flush=True)
+          help_text = ""
+          if mtmd_cli.exists():
+              help_out = subprocess.run([str(mtmd_cli), "--help"], capture_output=True, text=True)
+              help_text = (help_out.stdout or "") + ("\n" + help_out.stderr if help_out.stderr else "")
+              print(help_text, flush=True)
+          else:
+              print("[ERROR] llama-mtmd-cli binary not found.", flush=True)
+
+          video_flag = next((f for f in ("--video", "--media", "--file") if f in help_text), None)
+          print(f"[RESULT] Detected direct video flag: {video_flag}", flush=True)
 
           if not prompt:
               prompt = (
-                  "Is video ke frames dekh kar Hindi/English mein summary do: "
-                  "1. Main activity kya ho rahi hai? "
-                  "2. Kaunse objects ya log dikh rahe hain? "
-                  "3. Screen par koi text ya change ho to batao."
+                  "Is video file ka poora visual aur audio analysis Hindi/English mein do: "
+                  "1. Kya ho raha hai? 2. Audio/speech kya hai? 3. Koi text ya change ho to batao."
               )
 
-          mtmd_cli = Path.home() / "llama.cpp/build/bin/llama-mtmd-cli"
-          llama_cli = Path.home() / "llama.cpp/build/bin/llama-cli"
-          threads = str(max(1, os.cpu_count() or 2))
+          report_lines = [
+              f"VIDEO_FILE: {resolved_video} ({resolved_video.stat().st_size} bytes)",
+              f"MODEL_FILE: {model_path}",
+              f"MMPROJ_FILE: {mmproj_path}",
+              f"DIRECT_VIDEO_FLAG: {video_flag}",
+          ]
 
-          if mtmd_cli.exists() and mmproj_path:
-              cmd = [
-                  str(mtmd_cli),
-                  "-m", model_path,
-                  "--mmproj", mmproj_path,
-                  "-t", threads,
-                  "-n", "512",
-                  "-p", prompt,
-              ]
-              for fp in frame_paths:
-                  cmd.extend(["--image", str(fp)])
-          else:
-              print("Falling back to llama-cli (text/single-binary mode).")
-              cmd = [
-                  str(llama_cli),
-                  "-m", model_path,
-                  "-t", threads,
-                  "-n", "512",
-                  "-p", prompt,
-              ]
+          if not mtmd_cli.exists() or not mmproj_path or not video_flag:
+              msg = (
+                  "DIRECT_VIDEO_UNSUPPORTED: Is llama-mtmd-cli build mein bina frame extraction "
+                  "ke direct video pass karne ka flag nahi mila."
+              )
+              print(f"[ERROR] {msg}", flush=True)
+              report_lines.append(msg)
+              Path("analysis_result.txt").write_text("\n".join(report_lines), encoding="utf-8")
+              raise RuntimeError(msg)
 
+          cmd = [
+              str(mtmd_cli),
+              "-m", model_path,
+              "--mmproj", mmproj_path,
+              "-t", threads,
+              "-c", "16384",
+              "-n", "512",
+              "-p", prompt,
+              video_flag, str(resolved_video),
+          ]
+
+          print("========== 4. DIRECT VIDEO INFERENCE ==========", flush=True)
+          print("[CMD]", " ".join(cmd), flush=True)
           proc = subprocess.run(cmd, capture_output=True, text=True)
-          output = proc.stdout + ("\n" + proc.stderr if proc.stderr else "")
-          print("=== ANALYSIS RESULT ===")
-          print(output)
-          Path("analysis_result.txt").write_text(output, encoding="utf-8")
+          print("[STDOUT]\n" + (proc.stdout or ""), flush=True)
+          if proc.stderr:
+              print("[STDERR]\n" + proc.stderr, flush=True)
 
-          shutil.rmtree(frames_dir, ignore_errors=True)
+          report_lines.extend([
+              f"EXIT_CODE: {proc.returncode}",
+              "--- STDOUT ---",
+              proc.stdout or "",
+              "--- STDERR ---",
+              proc.stderr or "",
+          ])
+          Path("analysis_result.txt").write_text("\n".join(report_lines), encoding="utf-8")
+
           if proc.returncode != 0:
-              raise RuntimeError(f"llama.cpp failed with exit code {proc.returncode}")
+              raise RuntimeError(f"Direct video inference failed with exit code {proc.returncode}")
           EOF
 
       - name: Upload analysis result
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lfm3-omni-gguf-analysis
+          name: lfm3-omni-direct-video-result
           path: analysis_result.txt
