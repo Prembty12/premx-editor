@@ -9,7 +9,7 @@ captainpricecod9 | Link: https://github.com/Prembty12/premx-editor/releases/down
 <<<<<<< HEAD
 
 =======
-captainpricecod10 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod10.mp4
+
 >>>>>>> 574a316 (Real-time add link for clip captainpricecod10)
 captainpricecod12 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod12.mp4
 
