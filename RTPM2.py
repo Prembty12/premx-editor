@@ -1,4 +1,4 @@
-name: Master Direct Streamer
+name: Master Direct Streamer 2
 
 on:
   workflow_dispatch:
