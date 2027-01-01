@@ -4,13 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: 'YouTube Video Link or Direct URL (Leave blank for auto-rotation)'
+        description: 'Direct Video URL (Leave blank to use auto-rotation)'
         required: false
         default: ''
-      video_quality:
-        description: 'Download Quality [4K, 2K, 1080p, 720p]'
-        required: true
-        default: '2K'
       audio_url:
         description: 'Optional Audio URL (Leave blank if not needed)'
         required: false
@@ -51,6 +47,10 @@ on:
         description: 'Bitrate [8, 12, 16, 18] (Mbps)'
         required: true
         default: '12'
+      quality:
+        description: 'Video Quality [4k, 2k, 1080p, 720p]'
+        required: true
+        default: '1080p'
       gap_minutes:
         description: 'Gap before stream starts (Minutes)'
         required: true
@@ -68,31 +68,13 @@ jobs:
           fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache FFmpeg and Tools
-        id: cache-tools
+      - name: Cache APT Packages
         uses: actions/cache@v4
         with:
-          path: |
-            /usr/local/bin/yt-dlp
-            /usr/bin/ffmpeg
-            /home/runner/.deno
-          key: ${{ runner.os }}-video-tools-v10
-
-      - name: Install & Update Tools (yt-dlp, FFmpeg, Deno)
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg curl unzip python3 python3-pip jq
-          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
-          sudo chmod a+rx /usr/local/bin/yt-dlp
-          if ! command -v deno >/dev/null 2>&1; then
-            curl -fsSL https://deno.land/install.sh | sh
-          fi
-          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.deno/bin:$PATH"
-          yt-dlp --version
-          deno --version || true
-          ffmpeg -version | head -n 1
+          path: /var/cache/apt/archives
+          key: ${{ runner.os }}-apt-v1
+          restore-keys: |
+            ${{ runner.os }}-apt-
 
       - name: Setup Python & Cache Pip
         uses: actions/setup-python@v5
@@ -100,189 +82,83 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
+      - name: Install Deno (JS Runtime for yt-dlp EJS)
+        run: |
+          curl -fsSL https://deno.land/install.sh | sh
+          echo "$HOME/.deno/bin" >> $GITHUB_PATH
+          $HOME/.deno/bin/deno --version
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg curl python3-pip jq
+
       - name: Install Python Dependencies
         run: |
-          set -euo pipefail
-          pip install -U "yt-dlp[default]" requests speedtest-cli
+          pip install -U yt-dlp requests speedtest-cli
 
-      - name: Fetch Video via yt-dlp & Deno (Single Pass + Fallback)
-        id: fetch_video
+      - name: Write YouTube Cookies (if secret exists)
         env:
-          URL: "${{ github.event.inputs.video_url }}"
-          AUDIO_URL: "${{ github.event.inputs.audio_url }}"
-          VIDEO_QUALITY: "${{ github.event.inputs.video_quality }}"
-          YOUTUBE_COOKIES: "${{ secrets.YOUTUBE_COOKIES }}"
-          YT_PROXY: "${{ secrets.YT_PROXY }}"
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
-          set -euo pipefail
-          export PATH="$HOME/.deno/bin:$PATH"
-
-          if [ -z "${URL:-}" ]; then
-            echo "ℹ️ No video_url input provided; skipping pre-fetch."
-            echo "video_path=" >> "$GITHUB_OUTPUT"
-            echo "cookie_path=" >> "$GITHUB_OUTPUT"
-            echo "fmt=" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [ -n "$YT_COOKIES" ]; then
+            echo "$YT_COOKIES" > /tmp/yt_cookies.txt
+            echo "✅ YouTube cookies written to /tmp/yt_cookies.txt"
+          else
+            echo "⚠️ YT_COOKIES secret not set — running without cookies"
           fi
-
-          WORKDIR_FETCH="$(mktemp -d)"
-          trap 'rm -rf "$WORKDIR_FETCH"' EXIT
-
-          COOKIE_ARGS=()
-          COOKIE_PATH=""
-          if [ -n "${YOUTUBE_COOKIES:-}" ]; then
-            COOKIE_PATH="$RUNNER_TEMP/youtube_cookies.txt"
-            printf '%s\n' "$YOUTUBE_COOKIES" > "$COOKIE_PATH"
-            COOKIE_ARGS=(--cookies "$COOKIE_PATH")
-          fi
-
-          PROXY_ARGS=()
-          if [ -n "${YT_PROXY:-}" ]; then
-            PROXY_ARGS=(--proxy "$YT_PROXY")
-          fi
-
-          case "${VIDEO_QUALITY^^}" in
-            4K|2160P)
-              FMT='bv*[height<=2160][ext=mp4]+ba[ext=m4a]/bv*[height<=2160]+ba/b[height<=2160]/b'
-              ;;
-            2K|1440P)
-              FMT='bv*[height<=1440][ext=mp4]+ba[ext=m4a]/bv*[height<=1440]+ba/b[height<=1440]/b'
-              ;;
-            720P)
-              FMT='bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b'
-              ;;
-            *)
-              FMT='bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b'
-              ;;
-          esac
-
-          REMOTE_COMPONENTS=("ejs:github" "ejs:npm")
-          RAND_IDX=$((RANDOM % ${#REMOTE_COMPONENTS[@]}))
-          NEW_REMOTE_ID="${REMOTE_COMPONENTS[$RAND_IDX]}"
-          FALLBACK_REMOTE_ID="${REMOTE_COMPONENTS[$((1 - RAND_IDX))]}"
-
-          echo "🎲 New Remote ID (random): $NEW_REMOTE_ID (fallback: $FALLBACK_REMOTE_ID)"
-          echo "🎯 Requested Quality: $VIDEO_QUALITY"
-
-          FETCHED_VIDEO=0
-          ACTIVE_COMP=""
-          for COMP in "$NEW_REMOTE_ID" "$FALLBACK_REMOTE_ID"; do
-            rm -f "input_video.mp4"
-            echo "🔄 Fetching via yt-dlp with remote ID: $COMP..."
-            if yt-dlp \
-              "${COOKIE_ARGS[@]}" \
-              "${PROXY_ARGS[@]}" \
-              --js-runtimes deno \
-              --remote-components "$COMP" \
-              --no-playlist \
-              --retries 2 \
-              --extractor-retries 2 \
-              --sleep-requests 1 \
-              --sleep-interval 2 \
-              -f "$FMT" \
-              --merge-output-format mp4 \
-              "$URL" -o "input_video.mp4" && [ -s "input_video.mp4" ]; then
-              FETCHED_VIDEO=1
-              ACTIVE_COMP="$COMP"
-              echo "✅ Fetched video using Remote ID: $ACTIVE_COMP"
-              break
-            fi
-            echo "⚠️ Failed with $COMP, waiting 5s before fallback..."
-            sleep 5
-          done
-
-          if [ "$FETCHED_VIDEO" -ne 1 ] || [ ! -s "input_video.mp4" ]; then
-            echo "❌ Failed to fetch video (429/403 rate limit or unavailable)."
-            exit 1
-          fi
-
-          HAS_AUDIO=$(ffmpeg -i "input_video.mp4" 2>&1 | grep -c "Audio:" || true)
-          if [ "$HAS_AUDIO" -eq 0 ]; then
-            echo "⚠️ Video mein audio nahi mila! Fallback audio merge kar raha hoon..."
-            rm -f "fallback_audio.m4a"
-            yt-dlp \
-              "${COOKIE_ARGS[@]}" \
-              "${PROXY_ARGS[@]}" \
-              --js-runtimes deno \
-              --remote-components "$ACTIVE_COMP" \
-              --no-playlist \
-              -f "ba/b" \
-              --extract-audio --audio-format m4a --audio-quality 0 \
-              "$URL" -o "fallback_audio.m4a" || true
-
-            if [ -s "fallback_audio.m4a" ]; then
-              ffmpeg -y -i "input_video.mp4" -i "fallback_audio.m4a" \
-                -c:v copy -c:a aac -b:a 192k -map 0:v:0 -map 1:a:0 -shortest \
-                "input_video_with_audio.mp4"
-              if [ -s "input_video_with_audio.mp4" ]; then
-                mv "input_video_with_audio.mp4" "input_video.mp4"
-                echo "✅ Best fallback audio merge ho gaya!"
-              fi
-              rm -f "fallback_audio.m4a"
-            fi
-          fi
-
-          if [ -n "$AUDIO_URL" ]; then
-            echo "🎵 Fetching optional audio source (Remote ID: $ACTIVE_COMP)..."
-            yt-dlp \
-              "${COOKIE_ARGS[@]}" \
-              "${PROXY_ARGS[@]}" \
-              --js-runtimes deno \
-              --remote-components "$ACTIVE_COMP" \
-              --extract-audio --audio-format mp3 --audio-quality 0 --no-playlist \
-              "$AUDIO_URL" -o "optional_audio.mp3" || true
-            if [ -s "optional_audio.mp3" ]; then
-              ffmpeg -y -i "input_video.mp4" -i "optional_audio.mp3" \
-                -c:v copy -c:a aac -b:a 192k -map 0:v:0 -map 1:a:0 -shortest \
-                "input_video_merged.mp4"
-              mv "input_video_merged.mp4" "input_video.mp4"
-            fi
-          fi
-
-          echo "📊 Final input_video.mp4 info (Remote ID: $ACTIVE_COMP):"
-          ffmpeg -i "input_video.mp4" 2>&1 | grep -E "Stream #0:|Duration:" || true
-
-          {
-            echo "video_path=$(pwd)/input_video.mp4"
-            echo "cookie_path=$COOKIE_PATH"
-            echo "primary_remote=$NEW_REMOTE_ID"
-            echo "fallback_remote=$FALLBACK_REMOTE_ID"
-            echo "fmt=$FMT"
-          } >> "$GITHUB_OUTPUT"
 
       - name: Run Master Streamer
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PATH: "/home/runner/.deno/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
           # Secrets Fallback
           YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
           FACEBOOK_STREAM_KEY: "${{ secrets.FACEBOOK_STREAM_KEY }}"
 
-          # Pre-fetched Video + Optional Cookies & Deno Mapping
-          MANUAL_VIDEO_URL:        "${{ steps.fetch_video.outputs.video_path || github.event.inputs.video_url }}"
-          YOUTUBE_COOKIES_FILE:    "${{ steps.fetch_video.outputs.cookie_path }}"
-          DENO_REMOTE_COMPONENT:   "${{ steps.fetch_video.outputs.primary_remote }}"
-          DENO_FALLBACK_COMPONENT: "${{ steps.fetch_video.outputs.fallback_remote }}"
-          YT_DLP_FORMAT:           "${{ steps.fetch_video.outputs.fmt }}"
-          VIDEO_QUALITY:           "${{ github.event.inputs.video_quality }}"
-
-          # Manual Keys (Inputs)
-          MANUAL_FB_KEY: "${{ github.event.inputs.fb_key }}"
-          MANUAL_YT_KEY: "${{ github.event.inputs.yt_key }}"
+          # 🔥 Manual Keys (Inputs)
+          MANUAL_FB_KEY: "${{ inputs.fb_key }}"
+          MANUAL_YT_KEY: "${{ inputs.yt_key }}"
 
           # Inputs Mapping
-          AUDIO_URL:        "${{ github.event.inputs.audio_url }}"
+          MANUAL_VIDEO_URL: "${{ inputs.video_url }}"
+          AUDIO_URL:        "${{ inputs.audio_url }}"
 
-          STREAM_MODE:    "${{ github.event.inputs.stream_mode }}"
-          LOOP_COUNT:     "${{ github.event.inputs.loop_count }}"
-          RATIO:          "${{ github.event.inputs.ratio }}"
-          FILTER:         "${{ github.event.inputs.filter }}"
-          SPEED:          "${{ github.event.inputs.speed }}"
-          FPS:            "${{ github.event.inputs.fps }}"
-          BITRATE:        "${{ github.event.inputs.bitrate }}"
-          STREAM_GAP_MIN: "${{ github.event.inputs.gap_minutes }}"
-        run: python RTMP.py
+          STREAM_MODE:    "${{ inputs.stream_mode }}"
+          LOOP_COUNT:     "${{ inputs.loop_count }}"
+          RATIO:          "${{ inputs.ratio }}"
+          FILTER:         "${{ inputs.filter }}"
+          SPEED:          "${{ inputs.speed }}"
+          FPS:            "${{ inputs.fps }}"
+          BITRATE:        "${{ inputs.bitrate }}"
+          QUALITY:        "${{ inputs.quality }}"
+          STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
+
+          # Cookie file path (empty if not set)
+          YT_COOKIES_FILE: "/tmp/yt_cookies.txt"
+        run: |
+          # Rotate EJS remote components to avoid YouTube IP/key blocks
+          REMOTE_COMPONENTS=("ejs:github" "ejs:npm")
+          RAND_IDX=$((RANDOM % ${#REMOTE_COMPONENTS[@]}))
+          NEW_REMOTE_ID="${REMOTE_COMPONENTS[$RAND_IDX]}"
+          FALLBACK_REMOTE_ID="${REMOTE_COMPONENTS[$((1 - RAND_IDX))]}"
+          export YTDLP_REMOTE_ID="$NEW_REMOTE_ID"
+          export YTDLP_FALLBACK_REMOTE_ID="$FALLBACK_REMOTE_ID"
+          export YTDLP_JS_RUNTIME="deno"
+
+          # Cookie file only if it exists and is non-empty
+          if [ -s "$YT_COOKIES_FILE" ]; then
+            export YTDLP_COOKIES="$YT_COOKIES_FILE"
+            echo "🍪 Cookies enabled"
+          else
+            export YTDLP_COOKIES=""
+            echo "🍪 No cookies — running anonymous"
+          fi
+
+          echo "🔀 Using remote component: $NEW_REMOTE_ID (fallback: $FALLBACK_REMOTE_ID)"
+          echo "🎬 Quality: $QUALITY"
+
+          python RTMP.py
 
       - name: Commit Streamed Links (Safe - No Videos)
         if: always()
@@ -293,7 +169,6 @@ jobs:
           git add "*.txt" "*.json" "*.md" || true
           git add game_links_livestream/ game_links_streamed/ Manual_links/ gaming_runtime_v8/ || true
           git reset "*.mp4" || true
-          rm -f input_video.mp4 optional_audio.mp3 || true
 
           git commit -m "🤖 Stream Complete [skip ci]" || echo "No changes to commit"
           git pull --rebase origin main || true
