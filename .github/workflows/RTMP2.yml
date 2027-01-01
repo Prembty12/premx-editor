@@ -1,16 +1,16 @@
-name: Master Direct Streamer2
+name: Master Direct Streamer
 
 on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: 'YouTube Link or Direct Video URL (Leave blank to use auto-rotation)'
+        description: 'YouTube Video Link or Direct URL (Leave blank for auto-rotation)'
         required: false
         default: ''
       video_quality:
         description: 'Download Quality [4K, 2K, 1080p, 720p]'
         required: true
-        default: '1080p'
+        default: '2K'
       audio_url:
         description: 'Optional Audio URL (Leave blank if not needed)'
         required: false
@@ -68,16 +68,31 @@ jobs:
           fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache APT & Deno Tools
+      - name: Cache FFmpeg and Tools
+        id: cache-tools
         uses: actions/cache@v4
         with:
           path: |
-            /var/cache/apt/archives
+            /usr/local/bin/yt-dlp
+            /usr/bin/ffmpeg
             /home/runner/.deno
-          key: ${{ runner.os }}-apt-deno-v1
-          restore-keys: |
-            ${{ runner.os }}-apt-deno-
-            ${{ runner.os }}-apt-
+          key: ${{ runner.os }}-video-tools-v9
+
+      - name: Install & Update Tools (yt-dlp, FFmpeg, Deno)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg curl unzip python3 python3-pip jq
+          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          sudo chmod a+rx /usr/local/bin/yt-dlp
+          if ! command -v deno >/dev/null 2>&1; then
+            curl -fsSL https://deno.land/install.sh | sh
+          fi
+          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.deno/bin:$PATH"
+          yt-dlp --version
+          deno --version || true
+          ffmpeg -version | head -n 1
 
       - name: Setup Python & Cache Pip
         uses: actions/setup-python@v5
@@ -85,61 +100,155 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: Install System Dependencies
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg curl unzip python3-pip jq
-          if ! command -v deno >/dev/null 2>&1; then
-            curl -fsSL https://deno.land/install.sh | sh
-          fi
-          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
-
       - name: Install Python Dependencies
         run: |
           set -euo pipefail
-          pip install -U "yt-dlp[default]" requests speedtest-cli
+          pip install -U requests speedtest-cli
 
-      - name: Prepare yt-dlp Quality, Deno & Optional Cookies
-        id: prep_yt
+      - name: Fetch Video via yt-dlp & Deno (Strict Quality + Fallback)
+        id: fetch_video
         env:
+          URL: "${{ github.event.inputs.video_url }}"
+          AUDIO_URL: "${{ github.event.inputs.audio_url }}"
           VIDEO_QUALITY: "${{ github.event.inputs.video_quality }}"
           YOUTUBE_COOKIES: "${{ secrets.YOUTUBE_COOKIES }}"
         run: |
           set -euo pipefail
           export PATH="$HOME/.deno/bin:$PATH"
 
-          case "$VIDEO_QUALITY" in
-            4K|4k|2160p)
-              FMT='bv*[height<=2160][ext=mp4]+ba[ext=m4a]/bv*[height<=2160]+ba/b[height<=2160]/b'
-              ;;
-            2K|2k|1440p)
-              FMT='bv*[height<=1440][ext=mp4]+ba[ext=m4a]/bv*[height<=1440]+ba/b[height<=1440]/b'
-              ;;
-            720p)
-              FMT='bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b'
-              ;;
-            1080p|*)
-              FMT='bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b'
-              ;;
-          esac
+          if [ -z "${URL:-}" ]; then
+            echo "ℹ️ No video_url input provided; skipping pre-fetch (auto-rotation/RTMP.py mode)."
+            echo "video_path=" >> "$GITHUB_OUTPUT"
+            echo "cookie_path=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
-          REMOTES=("ejs:github" "ejs:npm")
-          IDX=$((RANDOM % 2))
-          PRIMARY_REMOTE="${REMOTES[$IDX]}"
-          FALLBACK_REMOTE="${REMOTES[$((1 - IDX))]}"
+          WORKDIR_FETCH="$(mktemp -d)"
+          trap 'rm -rf "$WORKDIR_FETCH"' EXIT
 
+          COOKIE_ARGS=()
           COOKIE_PATH=""
           if [ -n "${YOUTUBE_COOKIES:-}" ]; then
             COOKIE_PATH="$RUNNER_TEMP/youtube_cookies.txt"
             printf '%s\n' "$YOUTUBE_COOKIES" > "$COOKIE_PATH"
+            COOKIE_ARGS=(--cookies "$COOKIE_PATH")
           fi
 
+          case "${VIDEO_QUALITY^^}" in
+            4K|2160P) TIERS=("4K:2160" "2K:1440" "1080p:1080" "720p:720" "BEST:0") ;;
+            2K|1440P) TIERS=("2K:1440" "1080p:1080" "720p:720" "BEST:0") ;;
+            1080P)    TIERS=("1080p:1080" "720p:720" "BEST:0") ;;
+            720P)     TIERS=("720p:720" "BEST:0") ;;
+            *)        TIERS=("1080p:1080" "720p:720" "BEST:0") ;;
+          esac
+
+          REMOTE_COMPONENTS=("ejs:github" "ejs:npm")
+          RAND_IDX=$((RANDOM % ${#REMOTE_COMPONENTS[@]}))
+          NEW_REMOTE_ID="${REMOTE_COMPONENTS[$RAND_IDX]}"
+          FALLBACK_REMOTE_ID="${REMOTE_COMPONENTS[$((1 - RAND_IDX))]}"
+
+          echo "🎲 New Remote ID (random): $NEW_REMOTE_ID (fallback: $FALLBACK_REMOTE_ID)"
+          echo "🎯 Requested Quality: $VIDEO_QUALITY"
+
+          FETCHED_VIDEO=0
+          ACTIVE_COMP=""
+          SELECTED_TIER=""
+
+          for TIER in "${TIERS[@]}"; do
+            LABEL="${TIER%%:*}"
+            HEIGHT="${TIER##*:}"
+
+            if [ "$HEIGHT" -gt 0 ]; then
+              FMT="bv*[height=${HEIGHT}][ext=mp4]+ba[ext=m4a]/bv*[height=${HEIGHT}]+ba"
+            else
+              FMT="bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b"
+            fi
+
+            if [ "$LABEL" != "${VIDEO_QUALITY^^}" ]; then
+              echo "⚠️ ${VIDEO_QUALITY} available nahi mila, ab ${LABEL} try kar raha hoon..."
+            fi
+
+            for COMP in "$NEW_REMOTE_ID" "$FALLBACK_REMOTE_ID"; do
+              echo "🔎 Checking ${LABEL} with remote ID: $COMP"
+              yt-dlp \
+                "${COOKIE_ARGS[@]}" \
+                --remote-components "$COMP" \
+                --no-playlist \
+                --skip-download \
+                -f "$FMT" \
+                --print "Selected Format -> id=%(format_id)s | height=%(height)sp | ext=%(ext)s | vcodec=%(vcodec)s | acodec=%(acodec)s" \
+                "$URL" || true
+
+              rm -f "input_video.mp4"
+              if yt-dlp \
+                "${COOKIE_ARGS[@]}" \
+                --remote-components "$COMP" \
+                --no-playlist \
+                -f "$FMT" \
+                --merge-output-format mp4 \
+                "$URL" -o "input_video.mp4" && [ -s "input_video.mp4" ]; then
+                FETCHED_VIDEO=1
+                ACTIVE_COMP="$COMP"
+                SELECTED_TIER="$LABEL"
+                echo "✅ Downloaded ${LABEL} using Remote ID: $ACTIVE_COMP"
+                break 2
+              fi
+              echo "⚠️ Failed ${LABEL} with $COMP, trying next..."
+            done
+          done
+
+          if [ "$FETCHED_VIDEO" -ne 1 ] || [ ! -s "input_video.mp4" ]; then
+            echo "Error: Failed to fetch video with all quality tiers and remote components!"
+            exit 1
+          fi
+
+          HAS_AUDIO=$(ffmpeg -i "input_video.mp4" 2>&1 | grep -c "Audio:" || true)
+          if [ "$HAS_AUDIO" -eq 0 ]; then
+            echo "⚠️ Video mein audio nahi mila! Best available audio download karke merge kar raha hoon..."
+            rm -f "fallback_audio.m4a"
+            yt-dlp \
+              "${COOKIE_ARGS[@]}" \
+              --remote-components "$ACTIVE_COMP" \
+              --no-playlist \
+              -f "ba/b" \
+              --extract-audio --audio-format m4a --audio-quality 0 \
+              "$URL" -o "fallback_audio.m4a" || true
+
+            if [ -s "fallback_audio.m4a" ]; then
+              ffmpeg -y -i "input_video.mp4" -i "fallback_audio.m4a" \
+                -c:v copy -c:a aac -b:a 192k -map 0:v:0 -map 1:a:0 -shortest \
+                "input_video_with_audio.mp4"
+              if [ -s "input_video_with_audio.mp4" ]; then
+                mv "input_video_with_audio.mp4" "input_video.mp4"
+                echo "✅ Best fallback audio merge ho gaya!"
+              fi
+              rm -f "fallback_audio.m4a"
+            fi
+          fi
+
+          if [ -n "$AUDIO_URL" ]; then
+            echo "🎵 Fetching optional audio source (Remote ID: $ACTIVE_COMP)..."
+            yt-dlp \
+              "${COOKIE_ARGS[@]}" \
+              --remote-components "$ACTIVE_COMP" \
+              --extract-audio --audio-format mp3 --audio-quality 0 --no-playlist \
+              "$AUDIO_URL" -o "optional_audio.mp3" || true
+            if [ -s "optional_audio.mp3" ]; then
+              ffmpeg -y -i "input_video.mp4" -i "optional_audio.mp3" \
+                -c:v copy -c:a aac -b:a 192k -map 0:v:0 -map 1:a:0 -shortest \
+                "input_video_merged.mp4"
+              mv "input_video_merged.mp4" "input_video.mp4"
+            fi
+          fi
+
+          echo "📊 Final input_video.mp4 info (Quality: $SELECTED_TIER | Remote ID: $ACTIVE_COMP):"
+          ffmpeg -i "input_video.mp4" 2>&1 | grep -E "Stream #0:|Duration:" || true
+
           {
-            echo "fmt=$FMT"
-            echo "primary_remote=$PRIMARY_REMOTE"
-            echo "fallback_remote=$FALLBACK_REMOTE"
+            echo "video_path=$(pwd)/input_video.mp4"
             echo "cookie_path=$COOKIE_PATH"
+            echo "primary_remote=$NEW_REMOTE_ID"
+            echo "fallback_remote=$FALLBACK_REMOTE_ID"
           } >> "$GITHUB_OUTPUT"
 
       - name: Run Master Streamer
@@ -151,19 +260,18 @@ jobs:
           YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
           FACEBOOK_STREAM_KEY: "${{ secrets.FACEBOOK_STREAM_KEY }}"
 
-          # Optional Cookies & Deno / Quality Mapping
-          YOUTUBE_COOKIES_FILE: "${{ steps.prep_yt.outputs.cookie_path }}"
-          DENO_REMOTE_COMPONENT: "${{ steps.prep_yt.outputs.primary_remote }}"
-          DENO_FALLBACK_COMPONENT: "${{ steps.prep_yt.outputs.fallback_remote }}"
-          YT_DLP_FORMAT: "${{ steps.prep_yt.outputs.fmt }}"
-          VIDEO_QUALITY: "${{ github.event.inputs.video_quality }}"
+          # Pre-fetched Video + Optional Cookies & Deno Mapping
+          MANUAL_VIDEO_URL:        "${{ steps.fetch_video.outputs.video_path || github.event.inputs.video_url }}"
+          YOUTUBE_COOKIES_FILE:    "${{ steps.fetch_video.outputs.cookie_path }}"
+          DENO_REMOTE_COMPONENT:   "${{ steps.fetch_video.outputs.primary_remote }}"
+          DENO_FALLBACK_COMPONENT: "${{ steps.fetch_video.outputs.fallback_remote }}"
+          VIDEO_QUALITY:           "${{ github.event.inputs.video_quality }}"
 
           # Manual Keys (Inputs)
           MANUAL_FB_KEY: "${{ github.event.inputs.fb_key }}"
           MANUAL_YT_KEY: "${{ github.event.inputs.yt_key }}"
 
           # Inputs Mapping
-          MANUAL_VIDEO_URL: "${{ github.event.inputs.video_url }}"
           AUDIO_URL:        "${{ github.event.inputs.audio_url }}"
 
           STREAM_MODE:    "${{ github.event.inputs.stream_mode }}"
