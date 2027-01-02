@@ -2,3 +2,4 @@ captainpricecod29 | Link: https://github.com/Prembty12/premx-editor/releases/dow
 captainpricecod17 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod17.mp4 | REJECT (OpenRouter): Boring prison walking and corpse viewing no combat
 captainpricecod27 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod27.mp4 | REJECT (OpenRouter): Red-lit corridor walking no combat
 captainpricecod10 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod10.mp4 | REJECT (OpenRouter): Only atmospheric walking and cutscene no combat
+captainpricecod18 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-captainpricecod/captainpricecod18.mp4 | REJECT (OpenRouter): Boring dark corridor walking no action
