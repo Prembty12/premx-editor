@@ -80,11 +80,10 @@ jobs:
           fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup Python & Cache Pip
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
 
       - name: Install System Dependencies
         run: |
@@ -103,46 +102,54 @@ jobs:
           sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
           sudo chmod +x /usr/local/bin/yt-dlp
           yt-dlp --version
-          pip install requests speedtest-cli
+          python -m pip install --upgrade pip
+          python -m pip install requests speedtest-cli
 
-      - name: Mask manual stream keys
-        if: ${{ inputs.fb_key != '' || inputs.yt_key != '' }}
-        run: |
-          echo "::add-mask::${{ inputs.fb_key }}"
-          echo "::add-mask::${{ inputs.yt_key }}"
+      - name: Mask manual FB key
+        if: ${{ inputs.fb_key != '' }}
+        run: echo "::add-mask::${{ inputs.fb_key }}"
+
+      - name: Mask manual YT key
+        if: ${{ inputs.yt_key != '' }}
+        run: echo "::add-mask::${{ inputs.yt_key }}"
 
       - name: Run Master Streamer
         timeout-minutes: 350
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
-          FACEBOOK_STREAM_KEY: "${{ secrets.FACEBOOK_STREAM_KEY }}"
-          YOUTUBE_COOKIES:     "${{ secrets.YOUTUBE_COOKIES }}"
-          MANUAL_FB_KEY: "${{ inputs.fb_key }}"
-          MANUAL_YT_KEY: "${{ inputs.yt_key }}"
-          MANUAL_VIDEO_URL: "${{ inputs.video_url }}"
-          AUDIO_URL:        "${{ inputs.audio_url }}"
-          DOWNLOAD_QUALITY:   "${{ inputs.download_quality }}"
-          YT_OUTPUT_QUALITY:  "${{ inputs.yt_output_quality }}"
-          FB_OUTPUT_QUALITY:  "${{ inputs.fb_output_quality }}"
-          BITRATE:            "${{ inputs.bitrate }}"
-          STREAM_MODE:    "${{ inputs.stream_mode }}"
-          LOOP_COUNT:     "${{ inputs.loop_count }}"
-          RATIO:          "${{ inputs.ratio }}"
-          FILTER:         "${{ inputs.filter }}"
-          SPEED:          "${{ inputs.speed }}"
-          FPS:            "${{ inputs.fps }}"
-          STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
-        run: python RTMP4.py
+          YOUTUBE_STREAM_KEY:  ${{ secrets.YOUTUBE_STREAM_KEY }}
+          FACEBOOK_STREAM_KEY: ${{ secrets.FACEBOOK_STREAM_KEY }}
+          YOUTUBE_COOKIES:     ${{ secrets.YOUTUBE_COOKIES }}
+          MANUAL_FB_KEY: ${{ inputs.fb_key }}
+          MANUAL_YT_KEY: ${{ inputs.yt_key }}
+          MANUAL_VIDEO_URL: ${{ inputs.video_url }}
+          AUDIO_URL:        ${{ inputs.audio_url }}
+          DOWNLOAD_QUALITY:   ${{ inputs.download_quality }}
+          YT_OUTPUT_QUALITY:  ${{ inputs.yt_output_quality }}
+          FB_OUTPUT_QUALITY:  ${{ inputs.fb_output_quality }}
+          BITRATE:            ${{ inputs.bitrate }}
+          STREAM_MODE:    ${{ inputs.stream_mode }}
+          LOOP_COUNT:     ${{ inputs.loop_count }}
+          RATIO:          ${{ inputs.ratio }}
+          FILTER:         ${{ inputs.filter }}
+          SPEED:          ${{ inputs.speed }}
+          FPS:            ${{ inputs.fps }}
+          STREAM_GAP_MIN: ${{ inputs.gap_minutes }}
+        run: python -u RTMP4.py
 
       - name: Commit Streamed Links (Safe - No Videos)
         if: always()
         run: |
+          rm -f cookies.txt source_video.* optional_audio.*
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
-          git add "*.txt" "*.json" "*.md" || true
-          git add game_links_livestream/ game_links_streamed/ Manual_links/ gaming_runtime_v8/ || true
-          git reset -- '*.mp4' '*.mkv' '*.webm' '*.part' 'cookies.txt' || true
-          git commit -m "🤖 Stream Complete [skip ci]" || echo "No changes to commit"
-          git push || true
+          git add -A -- '*.txt' '*.json' '*.md' \
+            game_links_livestream/ game_links_streamed/ Manual_links/ gaming_runtime_v8/ || true
+          git reset -- '*.mp4' '*.mkv' '*.webm' '*.part' '*.ts' 'cookies.txt' || true
+          if ! git diff --cached --quiet; then
+            git commit -m "🤖 Stream Complete [skip ci]"
+            git pull --rebase origin "$(git rev-parse --abbrev-ref HEAD)" || true
+            git push || true
+          else
+            echo "No changes to commit"
+          fi
