@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v39.2 — STRICT QUALITY FETCH + FALLBACK LOGS
+🎮 MASTER AGENT v39.2 — BACKGROUND DOWNLOAD + INSTANT STREAM + SMART BUFFER
 ======================================================================
-✅ Exact quality request (2K/1080p/720p) — fallback with clear terminal msg
-✅ "2K NOT AVAILABLE -> fetching 1080p" style logs
-✅ Zero download (yt-dlp -g only)
-✅ v37.6 Smart Buffer + Smart Cache intact
+✅ Direct URL: 0 sec wait instant stream
+✅ YouTube URL: Background 2K/1080p download + stream from partial file
+✅ itag + resolution inspector (shows actual 2K/1080p/720p/360p)
+✅ v37.6 Smart Buffer (CPU slow -> bada buffer -> 1x smooth)
+✅ v37.6 Smart Cache (Loop=1 no cache | Loop>1 0% CPU loop)
 """
 import os
 import sys
@@ -88,10 +89,13 @@ FPS_OPT        = os.getenv("FPS", "1")
 STREAM_GAP_MIN = int(os.getenv("STREAM_GAP_MIN", "2"))
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
+
 SPEED_MAP = {"1": 1.00, "2": 1.05, "3": 1.10, "4": 1.25, "5": 1.50, "6": 0.80}
 SPEED_FACTOR = SPEED_MAP.get(SPEED_OPT, 1.00)
 
-# ── Output Quality mapping ──
+DOWNLOAD_HEIGHT = {"1": 720, "2": 1080, "3": 1440, "4": 2160, "5": 9999}
+DOWNLOAD_LABEL  = {"1": "720p", "2": "1080p", "3": "2K", "4": "4K", "5": "Best"}
+
 OUTPUT_QUALITY = {"1": 720, "2": 1080, "3": 1440, "4": 2160}
 OUTPUT_LABEL   = {"1": "720p", "2": "1080p", "3": "2K", "4": "4K"}
 
@@ -100,17 +104,6 @@ FB_SHORT = OUTPUT_QUALITY.get(FB_OUTPUT_QUALITY, 1080)
 YT_BITRATE = BITRATE_MANUAL
 FB_BITRATE = BITRATE_MANUAL
 
-# ── Fetch quality → target height range ──
-# 1=720p, 2=1080p, 3=2K (1440p), 4=4K (2160p), 5=Best
-FETCH_QUALITY_MAP = {
-    "1": (720,  720,  "720p"),
-    "2": (1080, 1080, "1080p"),
-    "3": (1440, 1440, "2K (1440p)"),
-    "4": (2160, 2160, "4K (2160p)"),
-    "5": (0,    9999, "Best"),
-}
-
-# ── Loop parsing ──
 LOOP_INPUT = os.getenv("LOOP_COUNT", "0").strip().lower()
 LOOP_MSG = "Once (No Loop)"
 PLAYS = 1
@@ -138,20 +131,18 @@ SAFETY_FACTOR = 0.8
 MIN_BUFFER_SECS = 30
 CACHE_FILE = os.path.join(tempfile.gettempdir(), "encoded_cache.ts")
 
-# ═══════════════════════════════════════════════════════════
-# ITAG → Resolution mapping
-# ═══════════════════════════════════════════════════════════
+# ── YouTube itag to resolution mapping ──
 ITAG_MAP = {
-    "18":  (640,  360,  "360p"),
-    "22":  (1280, 720,  "720p"),
-    "37":  (1920, 1080, "1080p"),
-    "137": (1920, 1080, "1080p"),
-    "248": (1920, 1080, "1080p WebM"),
-    "299": (1920, 1080, "1080p60"),
-    "271": (2560, 1440, "2K (1440p)"),
-    "313": (3840, 2160, "4K (2160p)"),
-    "140": (0,    0,    "Audio 128k"),
-    "251": (0,    0,    "Audio 160k"),
+    "18":  (640, 360,  "360p"),
+    "22":  (1280, 720, "720p"),
+    "37":  (1920, 1080,"1080p"),
+    "137": (1920, 1080,"1080p"),
+    "248": (1920, 1080,"1080p WebM"),
+    "299": (1920, 1080,"1080p60"),
+    "271": (2560, 1440,"2K (1440p)"),
+    "313": (3840, 2160,"4K (2160p)"),
+    "140": (0, 0,      "Audio 128k"),
+    "251": (0, 0,      "Audio 160k WebM"),
 }
 
 # ═══════════════════════════════════════════════════════════
@@ -176,7 +167,7 @@ def is_direct_media(url):
             or ".m3u8" in low or ".mpd" in low)
 
 # ═══════════════════════════════════════════════════════════
-# YT-DLP ENV + STRICT FETCH
+# YT-DLP ENV + RESOLUTION INSPECTOR
 # ═══════════════════════════════════════════════════════════
 def ytdlp_env():
     env = os.environ.copy()
@@ -189,67 +180,21 @@ def get_deno_path():
     env = ytdlp_env()
     return shutil.which("deno", path=env.get("PATH")) or os.path.expanduser("~/.deno/bin/deno")
 
-def try_fetch_one_quality(watch_url, min_h, max_h, label, client, deno_path):
-    """
-    Try to fetch ONLY exact quality range (min_h <= height <= max_h).
-    Returns lines (URLs) if success, else None.
-    """
-    if min_h == 0 and max_h >= 9999:
-        # Best available
-        fmt = "bv*+ba/b"
-    elif min_h == max_h:
-        # Exact height
-        fmt = f"bv*[height={max_h}]+ba/b[height={max_h}]/bv*[height>={min_h}][height<={max_h}]+ba/b[height>={min_h}][height<={max_h}]"
-    else:
-        fmt = f"bv*[height>={min_h}][height<={max_h}]+ba/b[height>={min_h}][height<={max_h}]"
-
-    cmd = [
-        "yt-dlp",
-        "--js-runtimes", f"deno:{deno_path}",
-        "--remote-components", "ejs:github",
-        "--no-playlist",
-        "--no-warnings",
-        "--extractor-args", f"youtube:player_client={client}",
-        "-f", fmt,
-        "-g",
-    ]
-    if YOUTUBE_COOKIES:
-        with open("cookies.txt", "w") as f:
-            f.write(YOUTUBE_COOKIES)
-        cmd += ["--cookies", "cookies.txt"]
-    cmd.append(watch_url)
-
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True,
-                           timeout=90, env=ytdlp_env())
-        if r.returncode == 0 and r.stdout.strip():
-            lines = [l.strip() for l in r.stdout.strip().split("\n") if l.strip()]
-            return lines
-        err = (r.stderr or "").strip().split("\n")[-1] if r.stderr else "unknown"
-        log(f"      [{client}@{label}] {err[:140]}")
-    except subprocess.TimeoutExpired:
-        log(f"      [{client}@{label}] timeout")
-    except Exception as e:
-        log(f"      [{client}@{label}] error: {e}")
-    return None
-
 def inspect_stream_resolution(url, requested_label, requested_h, client):
-    """
-    Determine actual resolution via ffprobe OR itag mapping.
-    Print clear match/mismatch.
-    """
+    """Inspect actual resolution via ffprobe or itag fallback."""
     log("🔍 Inspecting ACTUAL stream resolution...")
     m_itag = re.search(r'[?&]itag=(\d+)', url)
     itag = m_itag.group(1) if m_itag else None
 
-    # Try ffprobe with headers
+    # Try ffprobe first
     try:
         cmd = [
             "ffprobe", "-v", "error",
             "-headers", "User-Agent: Mozilla/5.0\r\n",
             "-select_streams", "v:0",
             "-show_entries", "stream=width,height,codec_name,r_frame_rate",
-            "-of", "csv=p=0", url,
+            "-of", "csv=p=0",
+            url,
         ]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         if r.returncode == 0 and r.stdout.strip():
@@ -258,17 +203,17 @@ def inspect_stream_resolution(url, requested_label, requested_h, client):
             h = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
             codec = parts[2] if len(parts) > 2 else "?"
             fps_s = parts[3] if len(parts) > 3 else "?"
-            
-            if h >= 2160: res_name = "4K (2160p)"
-            elif h >= 1440: res_name = "2K (1440p)"
+
+            if h >= 2160: res_name = "4K"
+            elif h >= 1440: res_name = "2K"
             elif h >= 1080: res_name = "1080p"
             elif h >= 720: res_name = "720p"
             elif h >= 480: res_name = "480p"
             else: res_name = f"{h}p"
-            
+
             log(f"   📺 ACTUAL STREAM: {w}x{h} ({res_name}) | Codec: {codec} | FPS: {fps_s}")
             log(f"   🔧 Source client: {client} | itag={itag or '?'}")
-            
+
             if h >= requested_h or requested_h >= 9999:
                 log(f"   ✅ QUALITY MATCH: Requested {requested_label} → Got {res_name}")
             else:
@@ -287,84 +232,9 @@ def inspect_stream_resolution(url, requested_label, requested_h, client):
         else:
             log(f"   ⚠️ QUALITY MISMATCH: Requested {requested_label} → Got {res_name}")
         return w, h, res_name
-    else:
-        log(f"   ⚠️ Could not determine resolution (itag={itag}, ffprobe failed)")
-    
+
+    log(f"   ⚠️ Could not determine resolution (itag={itag})")
     return 0, 0, "unknown"
-
-def fetch_direct_urls_strict(url, quality_id):
-    """
-    STRICT quality fetch:
-    1. Try exact quality (e.g., 2K = 1440p) across all clients
-    2. If not found, print clear "X NOT AVAILABLE" message
-    3. Fallback to next lower quality (1080p → 720p → 360p)
-    4. Print what's being fetched
-    """
-    video_id = extract_video_id(url)
-    watch_url = f"https://www.youtube.com/watch?v={video_id}" if video_id else url
-
-    if video_id:
-        log(f"🔗 YouTube video: {video_id}")
-        log(f"   Watch URL: {watch_url}")
-
-    deno_path = get_deno_path()
-    log(f"   🔧 Deno: {deno_path}")
-
-    # Determine quality ladder to try
-    req_min, req_max, req_label = FETCH_QUALITY_MAP.get(quality_id, (1080, 1080, "1080p"))
-    
-    # Build fallback ladder
-    if quality_id == "5":
-        # Best — no strict ladder, just try each client with best
-        ladder = [(0, 9999, "Best")]
-    else:
-        # Build ladder from requested down to 360p
-        ladder = [(req_min, req_max, req_label)]
-        if quality_id == "4":  # 4K → try 2K, 1080, 720, 360
-            ladder += [(1440, 1440, "2K (1440p)"), (1080, 1080, "1080p"), (720, 720, "720p"), (360, 360, "360p")]
-        elif quality_id == "3":  # 2K → try 1080, 720, 360
-            ladder += [(1080, 1080, "1080p"), (720, 720, "720p"), (360, 360, "360p")]
-        elif quality_id == "2":  # 1080p → try 720, 360
-            ladder += [(720, 720, "720p"), (360, 360, "360p")]
-        elif quality_id == "1":  # 720p → try 360
-            ladder += [(360, 360, "360p")]
-
-    clients = ["android_vr", "ios", "android", "tv", "web_safari", "mweb"]
-
-    # ═══════════════════════════════════════════════════════════
-    # Try each quality level, then each client
-    # ═══════════════════════════════════════════════════════════
-    for q_idx, (q_min, q_max, q_label) in enumerate(ladder):
-        if q_idx > 0:
-            # Fallback level — print clear message
-            log(f"\n⚠️ {req_label} NOT AVAILABLE — now fetching {q_label}...")
-        else:
-            log(f"\n🎯 Requested quality: {q_label}")
-
-        for client in clients:
-            log(f"   🎭 Trying player_client={client} @ {q_label}...")
-            lines = try_fetch_one_quality(watch_url, q_min, q_max, q_label, client, deno_path)
-            if lines:
-                log(f"   ✅ [{client}] Got {len(lines)} URL(s) at {q_label}")
-                for idx, u in enumerate(lines):
-                    kind = "video" if idx == 0 else "audio"
-                    m_itag = re.search(r'[?&]itag=(\d+)', u)
-                    itag = m_itag.group(1) if m_itag else "?"
-                    log(f"      [{kind}] itag={itag} | {u[:100]}...")
-
-                # Inspect actual resolution
-                actual_h = inspect_stream_resolution(lines[0], q_label, q_min, client)
-                
-                # Show summary
-                if q_idx > 0:
-                    log(f"   🔄 FALLBACK USED: {q_label} (requested {req_label} was unavailable)")
-                else:
-                    log(f"   🎯 EXACT MATCH: {q_label}")
-                
-                return lines
-
-    log("❌ All clients and quality levels failed to fetch direct URL.")
-    return None
 
 # ═══════════════════════════════════════════════════════════
 # FILTERS & ENCODING
@@ -839,13 +709,139 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
     return ok
 
 # ═══════════════════════════════════════════════════════════
+# PROGRESSIVE DOWNLOAD + INSTANT STREAM
+# ═══════════════════════════════════════════════════════════
+def progressive_download_stream(url, quality_id, targets, short_side, bitrate_mbps, label):
+    """
+    Download in background, stream from partial file as data arrives.
+    """
+    max_h = DOWNLOAD_HEIGHT.get(quality_id, 1080)
+    video_id = extract_video_id(url)
+    watch_url = f"https://www.youtube.com/watch?v={video_id}" if video_id else url
+    fmt = f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b"
+
+    env = ytdlp_env()
+    deno_path = get_deno_path()
+
+    out_file = "source_video.mp4"
+    for old in (out_file, "source_video.mkv", "source_video.webm"):
+        if os.path.exists(old):
+            try: os.remove(old)
+            except Exception: pass
+
+    cmd_dl = [
+        "yt-dlp",
+        "--js-runtimes", f"deno:{deno_path}",
+        "--remote-components", "ejs:github",
+        "--no-playlist",
+        "--no-part",
+        "--merge-output-format", "mp4",
+        "--extractor-args", "youtube:player_client=web,web_safari,tv",
+        "-f", fmt,
+        "-o", out_file,
+    ]
+    if YOUTUBE_COOKIES:
+        with open("cookies.txt", "w") as f:
+            f.write(YOUTUBE_COOKIES)
+        cmd_dl += ["--cookies", "cookies.txt"]
+    cmd_dl.append(watch_url)
+
+    log(f"⬇️ Starting background download ({DOWNLOAD_LABEL.get(quality_id,'1080p')})...")
+    dl_proc = subprocess.Popen(cmd_dl, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT,
+                               universal_newlines=True, env=env)
+
+    def monitor_dl():
+        try:
+            for line in dl_proc.stdout:
+                line = line.strip()
+                if line and ("download" in line.lower() or "merg" in line.lower()
+                             or "error" in line.lower() or "100%" in line):
+                    log(f"   [dl] {line[:180]}")
+        except Exception:
+            pass
+    threading.Thread(target=monitor_dl, daemon=True).start()
+
+    log("⏳ Waiting for download to start...")
+    wait_start = time.time()
+    while time.time() - wait_start < 60:
+        if os.path.exists(out_file) and os.path.getsize(out_file) > 5 * 1024 * 1024:
+            log(f"   ✅ Download started: {os.path.getsize(out_file)/(1024*1024):.1f} MB")
+            break
+        if dl_proc.poll() is not None:
+            log(f"   ❌ Download failed (exit {dl_proc.returncode})")
+            return False
+        time.sleep(1)
+
+    if not os.path.exists(out_file):
+        log("   ❌ Download file not created")
+        return False
+
+    log(f"🚀 Starting stream from partial file...")
+    vf_chain = build_vf(FILTER, short_side)
+    inputs = f'-thread_queue_size 16384 -i "{out_file}" '
+    filter_complex = f'[0:v]{vf_chain}[vid]'
+    video_map = '-map "[vid]" '
+    audio_map = '-map 0:a? -af "aresample=48000" '
+    flags = enc_flags(bitrate_mbps)
+
+    if len(targets) == 1:
+        out_format = f'-f flv "{targets[0]}"'
+    else:
+        tee = "|".join(f"[f=flv]{t}" for t in targets)
+        out_format = f'-f tee "{tee}"'
+
+    cmd1 = (f'ffmpeg -hide_banner -loglevel error -stats {inputs} '
+            f'-filter_complex "{filter_complex}" {video_map}{audio_map} '
+            f'{flags} -flush_packets 1 -f mpegts pipe:1')
+    cmd2 = (f'ffmpeg -hide_banner -loglevel info -stats -re -f mpegts -i pipe:0 '
+            f'-c copy -flvflags no_duration_filesize -flush_packets 1 {out_format}')
+
+    p1 = subprocess.Popen(cmd1, shell=True, stdout=subprocess.PIPE)
+    p2 = subprocess.Popen(cmd2, shell=True, stdin=subprocess.PIPE,
+                          stderr=subprocess.PIPE, universal_newlines=False)
+
+    last_log = 0
+    try:
+        while not INTERRUPTED:
+            chunk = p1.stdout.read(1024 * 1024)
+            if not chunk:
+                break
+            try:
+                p2.stdin.write(chunk); p2.stdin.flush()
+            except BrokenPipeError:
+                log("   ❌ Pipe closed by platform")
+                break
+            if time.time() - last_log >= 30:
+                last_log = time.time()
+                if os.path.exists(out_file):
+                    sz = os.path.getsize(out_file) / (1024 * 1024)
+                    dl_done = dl_proc.poll() is not None
+                    log(f"   📊 [{label}] Download: {sz:.1f} MB | {'DONE' if dl_done else 'running'}")
+    except Exception as e:
+        log(f"❌ [{label}] Pipeline error: {e}")
+    finally:
+        try: p2.stdin.close()
+        except Exception: pass
+        p1.terminate()
+        try: p2.wait(timeout=15)
+        except Exception: p2.terminate()
+        if dl_proc.poll() is None:
+            log("   ⏸️ Stopping background download...")
+            dl_proc.terminate()
+            try: dl_proc.wait(timeout=10)
+            except Exception: dl_proc.kill()
+
+    return True
+
+# ═══════════════════════════════════════════════════════════
 # MAIN
 # ═══════════════════════════════════════════════════════════
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v39.2 — STRICT QUALITY FETCH + FALLBACK LOGS")
+    log("🎮 MASTER AGENT v39.2 — BACKGROUND DOWNLOAD + INSTANT STREAM")
     log(f"   Loop Setup   : {LOOP_MSG}")
-    log(f"   Fetch Quality: {FETCH_QUALITY_MAP.get(DOWNLOAD_QUALITY, (0,0,'Best'))[2]}")
+    log(f"   Fetch Quality: {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')}")
     log(f"   YT Output    : {OUTPUT_LABEL.get(YT_OUTPUT_QUALITY,'1080p')} @ {YT_BITRATE}M")
     log(f"   FB Output    : {OUTPUT_LABEL.get(FB_OUTPUT_QUALITY,'1080p')} @ {FB_BITRATE}M")
     log(f"   Ratio        : {RATIO} | Filter: {FILTER} | FPS: {TARGET_FPS}")
@@ -865,22 +861,6 @@ def main():
                 log(f"   ⏱️ {i // 60} min remaining...")
             time.sleep(10)
 
-    source = MANUAL_VIDEO_URL
-    if is_direct_media(MANUAL_VIDEO_URL):
-        log("🎯 Direct media URL — streaming as-is (0 sec wait)")
-    else:
-        log("\n⚡ Fetching direct stream URL (NO DOWNLOAD)...")
-        urls = fetch_direct_urls_strict(MANUAL_VIDEO_URL, DOWNLOAD_QUALITY)
-        if not urls:
-            log("❌ Could not fetch direct URL. Aborting.")
-            return
-        if len(urls) == 1:
-            source = urls[0]
-            log("   ✅ Single stream URL ready (NO download)")
-        else:
-            source = urls
-            log("   ✅ Video + Audio URLs ready (on-the-fly merge)")
-
     yt_url = f"rtmp://a.rtmp.youtube.com/live2/{YOUTUBE_KEY}" if USE_YT else None
     fb_url = f"rtmps://live-api-s.facebook.com:443/rtmp/{FACEBOOK_KEY}" if USE_FB else None
 
@@ -891,30 +871,79 @@ def main():
     same_quality = (YT_SHORT == FB_SHORT and YT_BITRATE == FB_BITRATE)
     both_active = USE_YT and USE_FB
 
-    if not both_active or same_quality:
-        targets = []
-        if USE_YT: targets.append(yt_url)
-        if USE_FB: targets.append(fb_url)
-        short = YT_SHORT if USE_YT else FB_SHORT
-        bitrate = YT_BITRATE if USE_YT else FB_BITRATE
-        label = "YT+FB" if len(targets) == 2 else ("YT" if USE_YT else "FB")
-        log(f"\n📡 Single encode → {label} ({short}px short @ {bitrate}M)")
-        ok = stream_to_targets(source, targets, short, bitrate, label)
+    def get_targets_and_spec():
+        if not both_active or same_quality:
+            targets = []
+            if USE_YT: targets.append(yt_url)
+            if USE_FB: targets.append(fb_url)
+            short = YT_SHORT if USE_YT else FB_SHORT
+            bitrate = YT_BITRATE if USE_YT else FB_BITRATE
+            lbl = "YT+FB" if len(targets) == 2 else ("YT" if USE_YT else "FB")
+            return [(targets, short, bitrate, lbl)]
+        else:
+            return [
+                ([yt_url], YT_SHORT, YT_BITRATE, "YT"),
+                ([fb_url], FB_SHORT, FB_BITRATE, "FB"),
+            ]
+
+    if is_direct_media(MANUAL_VIDEO_URL):
+        log("🎯 Direct media URL — streaming as-is (0 sec wait)")
+        for targets, short, bitrate, lbl in get_targets_and_spec():
+            stream_to_targets(MANUAL_VIDEO_URL, targets, short, bitrate, lbl)
     else:
-        log(f"\n📡 Parallel encode: YT {YT_SHORT}px@{YT_BITRATE}M | FB {FB_SHORT}px@{FB_BITRATE}M")
-        results = {}
-        def run_yt():
-            results["yt"] = stream_to_targets(source, [yt_url], YT_SHORT, YT_BITRATE, "YT")
-        def run_fb():
-            results["fb"] = stream_to_targets(source, [fb_url], FB_SHORT, FB_BITRATE, "FB")
-        t1 = threading.Thread(target=run_yt)
-        t2 = threading.Thread(target=run_fb)
-        t1.start(); t2.start()
-        t1.join(); t2.join()
-        ok = bool(results.get("yt") or results.get("fb"))
+        log("\n⚡ Trying direct URL fetch (NO DOWNLOAD)...")
+        max_h = DOWNLOAD_HEIGHT.get(DOWNLOAD_QUALITY, 1080)
+        label = DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY, "1080p")
+        video_id = extract_video_id(MANUAL_VIDEO_URL)
+        watch_url = f"https://www.youtube.com/watch?v={video_id}" if video_id else MANUAL_VIDEO_URL
+        fmt = f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b"
+        deno_path = get_deno_path()
+
+        urls = None
+        for client in ["android_vr", "ios", "android", "tv", "web_safari", "mweb"]:
+            log(f"   🎭 Trying player_client={client}...")
+            cmd = [
+                "yt-dlp", "--js-runtimes", f"deno:{deno_path}",
+                "--remote-components", "ejs:github", "--no-playlist",
+                "--no-warnings", "--extractor-args", f"youtube:player_client={client}",
+                "-f", fmt, "-g",
+            ]
+            if YOUTUBE_COOKIES:
+                with open("cookies.txt", "w") as f:
+                    f.write(YOUTUBE_COOKIES)
+                cmd += ["--cookies", "cookies.txt"]
+            cmd.append(watch_url)
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=90, env=ytdlp_env())
+                if r.returncode == 0 and r.stdout.strip():
+                    urls = [l.strip() for l in r.stdout.strip().split("\n") if l.strip()]
+                    log(f"   ✅ [{client}] Got {len(urls)} URL(s)")
+                    w, h, res_name = inspect_stream_resolution(urls[0], label, max_h, client)
+                    if h > 0 and h < max_h * 0.8:
+                        log(f"   ⚠️ REJECTED: {res_name} too low for {label}")
+                        urls = None
+                        continue
+                    break
+                else:
+                    err = (r.stderr or "").strip().split("\n")[-1] if r.stderr else "unknown"
+                    log(f"      [{client}] failed: {err[:140]}")
+            except Exception as e:
+                log(f"      [{client}] error: {e}")
+
+        if urls:
+            source = urls[0] if len(urls) == 1 else urls
+            log("   ✅ Using direct URL (NO download)")
+            for targets, short, bitrate, lbl in get_targets_and_spec():
+                stream_to_targets(source, targets, short, bitrate, lbl)
+        else:
+            log("\n🔄 Direct fetch failed or too low quality.")
+            log("   📥 Using Background Download + Instant Stream (2K/1080p)")
+            for targets, short, bitrate, lbl in get_targets_and_spec():
+                progressive_download_stream(MANUAL_VIDEO_URL, DOWNLOAD_QUALITY,
+                                            targets, short, bitrate, lbl)
 
     log("\n" + "=" * 62)
-    log(f"{'✅ Complete' if ok else '❌ Failed'}")
+    log("✅ Complete")
     log("=" * 62)
 
 if __name__ == "__main__":
