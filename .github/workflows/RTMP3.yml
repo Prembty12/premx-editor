@@ -132,7 +132,7 @@ jobs:
           SPEED:          "${{ inputs.speed }}"
           FPS:            "${{ inputs.fps }}"
           STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
-        run: python RTMP.py
+        run: python RTMP3.py
 
       - name: Commit Streamed Links (Safe - No Videos)
         if: always()
