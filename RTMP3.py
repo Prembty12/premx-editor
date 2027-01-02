@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v37.7 — SMART CACHE + INSTANT YT STREAM
+🎮 MASTER AGENT v37.9 — DENO FORCED + NO-COOKIE YT EXTRACT + SMART CACHE
 ======================================================================
-✅ v37.6 core engine (ByteBuffer, Smart Cache, Pre-flight CPU/Network, Buffer calc) intact
-✅ YouTube URLs: yt-dlp -g se direct link, bina full download ke stream
-✅ Direct .mp4/.m3u8 URLs: seedha ffmpeg (original jaisa)
-✅ Fallback: full download agar yt-dlp -g fail ho
-✅ Separate video+audio streams: on-the-fly merge
+✅ Deno JS runtime explicitly forced for yt-dlp
+✅ No cookies needed (player_client rotation: android_vr/android/ios/tv/web_safari)
+✅ v37.6 Smart Cache, ByteBuffer, Pre-flight CPU/Network intact
+✅ Direct MP4 / M3U8 link = instant stream
+✅ YouTube link = instant URL extract (-g) -> on-the-fly merge -> stream
 """
 import os
 import sys
@@ -57,20 +57,19 @@ USE_YT = STREAM_MODE in ("yt", "both") and bool(YOUTUBE_KEY)
 USE_FB = STREAM_MODE in ("fb", "both") and bool(FACEBOOK_KEY)
 
 MANUAL_VIDEO_URL = os.getenv("MANUAL_VIDEO_URL", "").strip()
-AUDIO_URL      = os.getenv("AUDIO_URL", "").strip()
-RATIO          = os.getenv("RATIO", "3")
-FILTER         = os.getenv("FILTER", "2")
-FPS_OPT        = os.getenv("FPS", "1")
-BITRATE_REQ    = int(os.getenv("BITRATE", "8"))
-STREAM_GAP_MIN = int(os.getenv("STREAM_GAP_MIN", "2"))
-META_ARTIST    = os.getenv("META_ARTIST", "PremxGamer")
+AUDIO_URL        = os.getenv("AUDIO_URL", "").strip()
+RATIO            = os.getenv("RATIO", "3")
+FILTER           = os.getenv("FILTER", "2")
+FPS_OPT          = os.getenv("FPS", "1")
+BITRATE_REQ      = int(os.getenv("BITRATE", "12"))
+STREAM_GAP_MIN   = int(os.getenv("STREAM_GAP_MIN", "2"))
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 
 LOOP_INPUT = os.getenv("LOOP_COUNT", "0").strip().lower()
 LOOP_ARG = ""
 LOOP_MSG = "Once (No Loop)"
-PLAYS = 1            # 0 = infinite
+PLAYS = 1
 if LOOP_INPUT in ("24", "24h", "24h/24", "-1", "infinite", "inf"):
     LOOP_ARG = "-stream_loop -1 "
     LOOP_MSG = "Infinite (24 Hours)"
@@ -89,7 +88,6 @@ SAFETY_FACTOR = 0.8
 MIN_BUFFER_SECS = 30
 CACHE_FILE = os.path.join(tempfile.gettempdir(), "encoded_cache.ts")
 
-# ── YouTube download quality (for fallback) ──
 DOWNLOAD_HEIGHT = {"1": 720, "2": 1080, "3": 1440, "4": 2160, "5": 9999}
 DOWNLOAD_LABEL  = {"1": "720p", "2": "1080p", "3": "2K", "4": "4K", "5": "Best"}
 DOWNLOAD_QUALITY = os.getenv("DOWNLOAD_QUALITY", "2").strip()
@@ -103,23 +101,29 @@ def _tee():
 def ytdlp_env():
     env = os.environ.copy()
     deno_bin = os.path.expanduser("~/.deno/bin")
-    if os.path.isdir(deno_bin) and deno_bin not in env.get("PATH", ""):
+    if os.path.isdir(deno_bin):
         env["PATH"] = deno_bin + ":" + env.get("PATH", "")
     return env
 
+def get_deno_path():
+    env = ytdlp_env()
+    p = shutil.which("deno", path=env.get("PATH"))
+    return p or "deno"
+
 # ═══════════════════════════════════════════════════════════
-# YOUTUBE URL → DIRECT STREAM (no full download)
+# YOUTUBE URL PARSER
 # ═══════════════════════════════════════════════════════════
 def extract_video_id(url_or_id):
     u = url_or_id.strip()
     if re.match(r'^[A-Za-z0-9_-]{11}$', u):
         return u
-    m = re.search(r'[?&]v=([A-Za-z0-9_-]{11})', u)
-    if m: return m.group(1)
-    m = re.search(r'youtu\.be/([A-Za-z0-9_-]{11})', u)
-    if m: return m.group(1)
-    m = re.search(r'/(?:shorts|live|embed|v)/([A-Za-z0-9_-]{11})', u)
-    if m: return m.group(1)
+    for pat in [
+        r'[?&]v=([A-Za-z0-9_-]{11})',
+        r'youtu\.be/([A-Za-z0-9_-]{11})',
+        r'/(?:shorts|live|embed|v)/([A-Za-z0-9_-]{11})',
+    ]:
+        m = re.search(pat, u)
+        if m: return m.group(1)
     return None
 
 def is_direct_media(url):
@@ -127,105 +131,111 @@ def is_direct_media(url):
     return (low.endswith((".mp4", ".mkv", ".webm", ".mov", ".ts"))
             or ".m3u8" in low or ".mpd" in low)
 
+# ═══════════════════════════════════════════════════════════
+# YOUTUBE EXTRACT (DENO FORCED, NO COOKIES)
+# ═══════════════════════════════════════════════════════════
+def try_ytdlp_extract(watch_url, fmt, player_client):
+    deno = get_deno_path()
+    cmd = [
+        "yt-dlp",
+        "--js-runtimes", f"deno:{deno}",
+        "--remote-components", "ejs:github",
+        "--no-playlist",
+        "--no-warnings",
+        "--extractor-args", f"youtube:player_client={player_client}",
+        "-f", fmt,
+        "-g",
+        watch_url,
+    ]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True,
+                           timeout=90, env=ytdlp_env())
+        if r.returncode == 0 and r.stdout.strip():
+            lines = [l.strip() for l in r.stdout.strip().split("\n") if l.strip()]
+            return lines
+        err = (r.stderr or "").strip().split("\n")[-1] if r.stderr else "unknown"
+        log(f"      [{player_client}] failed: {err[:160]}")
+    except Exception as e:
+        log(f"      [{player_client}] error: {e}")
+    return None
+
 def resolve_stream_source(url):
-    """
-    Returns:
-      - str: local file path OR direct media URL (stream as-is)
-      - list[str]: [video_url, audio_url, ...] for on-the-fly merge
-      - None: failed
-    """
     u = url.strip()
     if not u:
         return None
 
-    # Direct media → stream as-is (original v37.6 behavior)
     if is_direct_media(u):
-        log(f"🎯 Direct media URL — streaming as-is (no download, no extract)")
+        log("🎯 Direct media URL — streaming as-is (0 sec wait)")
         return u
 
     vid = extract_video_id(u)
     watch_url = f"https://www.youtube.com/watch?v={vid}" if vid else u
     if vid:
-        log(f"🔗 YouTube video detected: {vid}")
-        log(f"   Normalized: {watch_url}")
+        log(f"🔗 YouTube video ID: {vid}")
+        log(f"   Watch URL: {watch_url}")
 
-    # Extract direct stream URL via yt-dlp -g (fast, ~3-5 sec)
     max_h = DOWNLOAD_HEIGHT.get(DOWNLOAD_QUALITY, 1080)
     label = DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY, "1080p")
     fmt = f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b"
 
-    log(f"⚡ Extracting direct stream URL ({label}, no full download)...")
-    env = ytdlp_env()
+    deno_path = get_deno_path()
+    log(f"⚡ Extracting direct stream URL ({label}) with Deno: {deno_path}")
+    log("   🍪 No cookies — using player_client rotation")
 
-    cmd = [
-        "yt-dlp",
-        "--remote-components", "ejs:github",
-        "--no-playlist",
-        "--no-warnings",
-        "-f", fmt,
-        "-g",
-    ]
-    cmd.append(watch_url)
-
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True,
-                           timeout=120, env=env)
-        if r.returncode == 0 and r.stdout.strip():
-            lines = [l.strip() for l in r.stdout.strip().split("\n") if l.strip()]
+    # Rotation of clients that bypass bot check without cookies
+    for client in ["android_vr", "android", "ios", "tv", "web_safari", "mweb"]:
+        log(f"   🎭 Trying player_client={client}...")
+        lines = try_ytdlp_extract(watch_url, fmt, client)
+        if lines:
             if len(lines) == 1:
-                log(f"   ✅ Got direct URL (combined/HLS): {lines[0][:80]}...")
+                log(f"   ✅ [{client}] Direct URL obtained: {lines[0][:80]}...")
                 return lines[0]
             else:
-                log(f"   ✅ Got video URL: {lines[0][:80]}...")
-                log(f"   ✅ Got audio URL: {lines[1][:80]}...")
-                log(f"   ⚡ Will merge on-the-fly with ffmpeg")
+                log(f"   ✅ [{client}] Video URL: {lines[0][:80]}...")
+                if len(lines) > 1:
+                    log(f"   ✅ [{client}] Audio URL: {lines[1][:80]}...")
                 return lines
-        else:
-            log(f"   ⚠️ yt-dlp -g failed (exit {r.returncode})")
-            if r.stderr:
-                for ln in r.stderr.strip().split("\n")[-3:]:
-                    log(f"      [yt-dlp] {ln[:180]}")
-    except subprocess.TimeoutExpired:
-        log("   ⚠️ yt-dlp -g timeout (2 min)")
-    except Exception as e:
-        log(f"   ⚠️ yt-dlp -g error: {e}")
 
-    # Fallback: full download
-    log("   🔄 Falling back to full download...")
+    # Fallback: Full download with Deno + client rotation
+    log("   🔄 All clients failed - trying full download...")
     for old in ("source_video.mp4", "source_video.mkv", "source_video.webm"):
         if os.path.exists(old):
             try: os.remove(old)
             except Exception: pass
 
-    cmd_full = [
-        "yt-dlp",
-        "--remote-components", "ejs:github",
-        "--max-filesize", "9.5G",
-        "--no-playlist",
-        "--no-part",
-        "--merge-output-format", "mp4",
-        "-f", fmt,
-        "-o", "source_video.%(ext)s",
-        watch_url,
-    ]
-    try:
-        p = subprocess.Popen(cmd_full, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT,
-                             universal_newlines=True, env=env)
-        for line in p.stdout:
-            line = line.strip()
-            if line and ("download" in line.lower() or "merg" in line.lower()
-                         or "error" in line.lower() or "100%" in line):
-                log(f"   [yt-dlp] {line[:180]}")
-        p.wait()
-        if p.returncode == 0:
-            for ext in ("mp4", "mkv", "webm"):
-                f = f"source_video.{ext}"
-                if os.path.exists(f) and os.path.getsize(f) > 1024:
-                    log(f"   ✅ Downloaded: {f} ({os.path.getsize(f)/(1024*1024):.1f} MB)")
-                    return f
-    except Exception as e:
-        log(f"   ❌ Download fallback error: {e}")
+    for client in ["android_vr", "android", "ios", "tv"]:
+        log(f"   📥 Download with client={client}...")
+        cmd_full = [
+            "yt-dlp",
+            "--js-runtimes", f"deno:{deno_path}",
+            "--remote-components", "ejs:github",
+            "--max-filesize", "9.5G",
+            "--no-playlist",
+            "--no-part",
+            "--merge-output-format", "mp4",
+            "--extractor-args", f"youtube:player_client={client}",
+            "-f", fmt,
+            "-o", "source_video.%(ext)s",
+            watch_url,
+        ]
+        try:
+            p = subprocess.Popen(cmd_full, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT,
+                                 universal_newlines=True, env=ytdlp_env())
+            for line in p.stdout:
+                line = line.strip()
+                if line and ("download" in line.lower() or "merg" in line.lower()
+                             or "error" in line.lower() or "100%" in line):
+                    log(f"   [yt-dlp] {line[:180]}")
+            p.wait()
+            if p.returncode == 0:
+                for ext in ("mp4", "mkv", "webm"):
+                    f = f"source_video.{ext}"
+                    if os.path.exists(f) and os.path.getsize(f) > 1024:
+                        log(f"   ✅ Downloaded: {f} ({os.path.getsize(f)/(1024*1024):.1f} MB)")
+                        return f
+        except Exception as e:
+            log(f"      [{client}] error: {e}")
 
     log("❌ Could not resolve stream source.")
     return None
@@ -326,7 +336,7 @@ def measure_cpu_speed(url, vf_chain, flags, secs=12):
     return sum(tail) / len(tail)
 
 # ═══════════════════════════════════════════════════════════
-# BYTE BUFFER (Disk-backed)
+# BYTE BUFFER
 # ═══════════════════════════════════════════════════════════
 class ByteBuffer:
     SEG = 8 * 1024 * 1024
@@ -393,15 +403,11 @@ class ByteBuffer:
 # STREAMING
 # ═══════════════════════════════════════════════════════════
 def stream_direct(source, game_name):
-    """
-    source: str (URL or local file) OR list[str] ([video_url, audio_url, ...])
-    """
     n = int(USE_YT) + int(USE_FB)
     if n == 0: return False
 
     if os.path.exists(CACHE_FILE): os.remove(CACHE_FILE)
 
-    # For duration probe, use first URL/file
     probe_src = source[0] if isinstance(source, list) else source
     src_dur = get_video_duration(probe_src)
 
@@ -444,25 +450,19 @@ def stream_direct(source, game_name):
     log(f"✅ Your settings: Filter {chosen} | Bitrate {bitrate}M | CPU {chosen_speed:.2f}x")
     log(f"⚙️ Smart Buffer: {chosen_buf} sec ({chosen_buf / 60:.1f} min) = {target_bytes / (1024*1024):.0f} MB")
 
-    # ═══════════════════════════════════════════════════════════
-    # Build ffmpeg inputs (handle single OR multi-stream)
-    # ═══════════════════════════════════════════════════════════
     filter_complex = ""
     audio_map = ""
     video_map = ""
     audio_file_exists = False
-    next_input_idx = 1  # after main video
+    next_input_idx = 1
 
     if isinstance(source, list):
-        # Separate video + audio streams (YouTube)
-        log(f"   ⚡ Multi-stream mode: on-the-fly video+audio merge")
+        log("   ⚡ Multi-stream mode: on-the-fly video+audio merge")
         video_url = source[0]
         audio_stream_url = source[1] if len(source) > 1 else None
-
         inputs = (f'-rtbufsize 2G -thread_queue_size 16384 '
                   f'-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 '
                   f'-i "{video_url}" ')
-
         if audio_stream_url:
             inputs += (f'-thread_queue_size 8192 '
                        f'-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 '
@@ -476,7 +476,6 @@ def stream_direct(source, game_name):
             next_input_idx = 1
         video_map = '-map "[vid]" '
     else:
-        # Single URL or local file
         if os.path.exists(source):
             log(f"   📁 Local file mode: {source}")
             inputs = f'-thread_queue_size 16384 -i "{source}" '
@@ -490,7 +489,6 @@ def stream_direct(source, game_name):
         audio_map = '-map 0:a? -af "aresample=48000" '
         next_input_idx = 1
 
-    # Optional AUDIO_URL override
     if AUDIO_URL:
         subprocess.run(
             f'yt-dlp --extract-audio --audio-format mp3 "{AUDIO_URL}" '
@@ -505,7 +503,6 @@ def stream_direct(source, game_name):
             audio_map = '-map "[a_out_ext]" '
             next_input_idx += 1
 
-    # Optional logo overlay
     if os.path.exists("logo.png"):
         inputs += '-i "logo.png" '
         filter_complex += (f';[{next_input_idx}:v]scale=160:-1[logo]'
@@ -544,7 +541,6 @@ def stream_direct(source, game_name):
 
     buf = ByteBuffer(cap_bytes=target_bytes + 128 * 1024 * 1024, directory=BUF_DIR)
 
-    # 🔥 SMART CACHE: Only open file if loop is needed
     cache_f = None
     if PLAYS == 0 or PLAYS > 1:
         cache_f = open(CACHE_FILE, "wb")
@@ -558,13 +554,11 @@ def stream_direct(source, game_name):
                 c = p1.stdout.read(1024 * 1024)
                 if not c: break
                 buf.put(c)
-                if cache_f:
-                    cache_f.write(c)
+                if cache_f: cache_f.write(c)
         except Exception: pass
         finally:
             buf.finish()
-            if cache_f:
-                cache_f.close()
+            if cache_f: cache_f.close()
     threading.Thread(target=reader, daemon=True).start()
 
     log(f"   $ Buffering Data (Target: {target_bytes / (1024*1024):.1f} MB)...")
@@ -610,12 +604,8 @@ def stream_direct(source, game_name):
         buf.cleanup()
         if os.path.exists("optional_audio.mp3"): os.remove("optional_audio.mp3")
 
-    # ═══════════════════════════════════════════════════════════
-    # PHASE 3: SMART LOOP FROM CACHE (0% CPU)
-    # ═══════════════════════════════════════════════════════════
     if (PLAYS == 0 or PLAYS > 1) and os.path.exists(CACHE_FILE):
         log("\n🔄 PHASE 3: LOOPING FROM DISK CACHE (0% CPU LOAD)...")
-
         log("   ⏳ Waiting for cache file to finalize...")
         last_size = -1
         for _ in range(15):
@@ -644,7 +634,7 @@ def stream_direct(source, game_name):
 
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v37.7 — SMART CACHE + INSTANT YT STREAM")
+    log("🎮 MASTER AGENT v37.9 — DENO FORCED + NO-COOKIE EXTRACT")
     log(f"   Loop Setup : {LOOP_MSG}")
     log(f"   Ratio      : {RATIO} | Filter: {FILTER} | Bitrate: {BITRATE_REQ}M")
     log(f"   FPS Lock   : {TARGET_FPS} FPS")
@@ -665,7 +655,6 @@ def main():
                 log(f"   ⏱️ Time remaining: {i // 60} minutes...")
             time.sleep(10)
 
-    # 🔥 Resolve source (YouTube → direct URL, or direct media, or fallback download)
     log("\n🔍 Resolving stream source...")
     source = resolve_stream_source(MANUAL_VIDEO_URL)
     if not source:
