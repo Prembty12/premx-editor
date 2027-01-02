@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v38.5 — MULTI-QUALITY + v37.6 CORE ENGINE
+🎮 MASTER AGENT v38.7 — RCLONE YT-DLP LOGIC + PRE-FLIGHT
 ======================================================================
-✅ v37.6 Smart Cache & ByteBuffer engine intact
-✅ Local file & Direct URL reconnect properly handled
-✅ Download quality: 720p / 1080p / 2K / 4K / Best
-✅ Per-platform output quality: YT & FB independent
-✅ Bitrate: ALWAYS manual
-✅ Secret redaction + Deno JS runtime
+✅ yt-dlp logic copied from rclone Mega workflow (works without cookies!)
+✅ Pre-flight CPU + network check
+✅ Full yt-dlp output logged to terminal
+✅ v37.6 ByteBuffer & Smart Cache intact
+✅ Per-platform YT/FB output quality
 """
 import os
 import sys
@@ -71,6 +70,7 @@ USE_FB = STREAM_MODE in ("fb", "both") and bool(FACEBOOK_KEY)
 
 MANUAL_VIDEO_URL = os.getenv("MANUAL_VIDEO_URL", "").strip()
 AUDIO_URL        = os.getenv("AUDIO_URL", "").strip()
+YOUTUBE_COOKIES  = os.getenv("YOUTUBE_COOKIES", "").strip()
 
 DOWNLOAD_QUALITY  = os.getenv("DOWNLOAD_QUALITY", "2").strip()
 YT_OUTPUT_QUALITY = os.getenv("YT_OUTPUT_QUALITY", "3").strip()
@@ -95,17 +95,16 @@ TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 SPEED_MAP = {"1": 1.00, "2": 1.05, "3": 1.10, "4": 1.25, "5": 1.50, "6": 0.80}
 SPEED_FACTOR = SPEED_MAP.get(SPEED_OPT, 1.00)
 
-# ── Download quality (yt-dlp) ──
-DOWNLOAD_MAP = {
-    "1": "bv*[height<=720]+ba/bv*[height<=720]/b[height<=720]/b",
-    "2": "bv*[height<=1080]+ba/bv*[height<=1080]/b[height<=1080]/b",
-    "3": "bv*[height<=1440]+ba/bv*[height<=1440]/b[height<=1440]/b",
-    "4": "bv*[height<=2160]+ba/bv*[height<=2160]/b[height<=2160]/b",
-    "5": "bv*+ba/bv*/b",
+# ── Download quality (max height) ──
+DOWNLOAD_HEIGHT = {
+    "1": 720,
+    "2": 1080,
+    "3": 1440,
+    "4": 2160,
+    "5": 9999,   # Best
 }
 DOWNLOAD_LABEL = {"1":"720p","2":"1080p","3":"2K","4":"4K","5":"Best"}
 
-# ── Output quality → short_side_px ──
 OUTPUT_QUALITY = {"1": 720, "2": 1080, "3": 1440, "4": 2160}
 OUTPUT_LABEL   = {"1":"720p","2":"1080p","3":"2K","4":"4K"}
 
@@ -144,35 +143,50 @@ MIN_BUFFER_SECS = 30
 CACHE_FILE = os.path.join(tempfile.gettempdir(), "encoded_cache.ts")
 
 # ═══════════════════════════════════════════════════════════
-# YOUTUBE URL PARSER
+# YOUTUBE URL PARSER (exact copy from rclone workflow)
 # ═══════════════════════════════════════════════════════════
-YT_ID_RE = re.compile(r'^[A-Za-z0-9_-]{11}$')
+def extract_video_id(url_or_id):
+    """
+    Extract 11-char YouTube video ID from any URL format.
+    Same logic as rclone workflow's sed command.
+    """
+    u = url_or_id.strip()
+    if re.match(r'^[A-Za-z0-9_-]{11}$', u):
+        return u
+    # ?v=ID
+    m = re.search(r'[?&]v=([A-Za-z0-9_-]{11})', u)
+    if m:
+        return m.group(1)
+    # youtu.be/ID
+    m = re.search(r'youtu\.be/([A-Za-z0-9_-]{11})', u)
+    if m:
+        return m.group(1)
+    # /shorts/ID, /live/ID, /embed/ID, /v/ID
+    m = re.search(r'/(?:shorts|live|embed|v)/([A-Za-z0-9_-]{11})', u)
+    if m:
+        return m.group(1)
+    return None
 
 def normalize_url(url):
     u = url.strip()
     if not u:
         return "", "unknown"
-    if YT_ID_RE.match(u):
-        return f"https://www.youtube.com/watch?v={u}", "youtube"
+
     low = u.lower()
     if low.endswith((".mp4", ".mkv", ".webm", ".mov", ".ts")) \
        or ".m3u8" in low or ".mpd" in low:
         return u, "direct"
-    m = re.search(r'youtu\.be/([A-Za-z0-9_-]{11})', u)
-    if m:
-        return f"https://www.youtube.com/watch?v={m.group(1)}", "youtube"
-    m = re.search(r'youtube\.com/(?:shorts|live|embed|v)/([A-Za-z0-9_-]{11})', u)
-    if m:
-        return f"https://www.youtube.com/watch?v={m.group(1)}", "youtube"
-    m = re.search(r'[?&]v=([A-Za-z0-9_-]{11})', u)
-    if m:
-        return f"https://www.youtube.com/watch?v={m.group(1)}", "youtube"
+
+    vid = extract_video_id(u)
+    if vid:
+        return f"https://www.youtube.com/watch?v={vid}", "youtube"
+
     if "youtube.com" in low or "youtu.be" in low:
         return u, "youtube"
     return u, "unknown"
 
 # ═══════════════════════════════════════════════════════════
-# YT-DLP DEBUG + DOWNLOAD
+# YT-DLP ENV + DOWNLOAD (rclone workflow logic)
 # ═══════════════════════════════════════════════════════════
 def ytdlp_env():
     env = os.environ.copy()
@@ -208,60 +222,89 @@ def verify_media_file(path):
         return False, f"Verify error: {e}"
 
 def download_video(url, quality_id):
-    fmt = DOWNLOAD_MAP.get(quality_id, DOWNLOAD_MAP["2"])
+    """
+    Download video using rclone workflow's exact yt-dlp logic:
+    - Video ID extraction
+    - --remote-components ejs:github
+    - --max-filesize 9.5G
+    - -f "bv*[height<=H]+ba/b[height<=H]/bv*+ba/b"
+    - optional cookies
+    """
+    max_height = DOWNLOAD_HEIGHT.get(quality_id, 1080)
     label = DOWNLOAD_LABEL.get(quality_id, "1080p")
-    log(f"⬇️ Downloading source at {label} (yt-dlp + Deno)...")
-    log(f"   🔧 Format selector: {fmt}")
+    video_id = extract_video_id(url)
+
+    if video_id:
+        watch_url = f"https://www.youtube.com/watch?v={video_id}"
+        log(f"⬇️ Downloading YouTube video {video_id} at {label}")
+    else:
+        watch_url = url
+        log(f"⬇️ Downloading from URL at {label}")
 
     env = ytdlp_env()
     deno_path = shutil.which("deno", path=env.get("PATH"))
     log(f"   🔧 Deno: {deno_path or 'NOT FOUND'}")
 
+    # Cleanup old downloads
     for old in ("source_video.mp4", "source_video.mkv", "source_video.webm",
                 "source_video.mp4.part", "source_video.mp4.ytdl"):
         if os.path.exists(old):
             try: os.remove(old)
             except Exception: pass
 
+    # Build format selector exactly like rclone workflow
+    fmt = f"bv*[height<={max_height}]+ba/b[height<={max_height}]/bv*+ba/b"
+
     cmd = [
         "yt-dlp",
         "--remote-components", "ejs:github",
+        "--max-filesize", "9.5G",
         "--no-playlist",
-        "--no-progress",
         "--no-part",
         "--merge-output-format", "mp4",
-        "--no-mtime",
-        "--socket-timeout", "60",
-        "--retries", "3",
         "-f", fmt,
         "-o", "source_video.%(ext)s",
-        url
     ]
 
-    log(f"   🚀 Running yt-dlp...")
+    # Optional cookies (rclone workflow also makes this optional)
+    if YOUTUBE_COOKIES:
+        with open("cookies.txt", "w") as f:
+            f.write(YOUTUBE_COOKIES)
+        cmd += ["--cookies", "cookies.txt"]
+        log("   🍪 Cookies loaded (optional)")
+    else:
+        log("   ℹ️ No cookies — trying without (may work)")
+
+    cmd.append(watch_url)
+
+    log(f"   🚀 Command: yt-dlp {' '.join(cmd[1:])}")
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True,
-                           timeout=3600, env=env)
-        log(f"   📤 yt-dlp exit code: {r.returncode}")
-        if r.returncode != 0:
-            for ln in (r.stderr or "").strip().split("\n")[-5:]:
-                log(f"      [yt-dlp err] {ln[:200]}")
+        # Stream output line by line to terminal
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT,
+                             universal_newlines=True, env=env)
+        for line in p.stdout:
+            line = line.strip()
+            if line:
+                log(f"   [yt-dlp] {line[:200]}")
+        p.wait()
+
+        log(f"   📤 yt-dlp exit code: {p.returncode}")
+        if p.returncode != 0:
             log("   ❌ yt-dlp failed.")
             return None
 
         for ext in ("mp4", "mkv", "webm"):
-            p = f"source_video.{ext}"
-            if os.path.exists(p) and os.path.getsize(p) > 1024:
-                sz = os.path.getsize(p) / (1024 * 1024)
-                ok, msg = verify_media_file(p)
-                log(f"   📦 File: {p} ({sz:.1f} MB) — {msg}")
+            f = f"source_video.{ext}"
+            if os.path.exists(f) and os.path.getsize(f) > 1024:
+                sz = os.path.getsize(f) / (1024 * 1024)
+                ok, msg = verify_media_file(f)
+                log(f"   📦 File: {f} ({sz:.1f} MB) — {msg}")
                 if ok:
-                    return p
+                    return f
                 log(f"   ⚠️ File invalid: {msg}")
 
         log("   ❌ No valid downloaded file found.")
-    except subprocess.TimeoutExpired:
-        log("   ❌ yt-dlp timeout (1 hour)")
     except Exception as e:
         log(f"   ❌ Download error: {e}")
     return None
@@ -315,7 +358,7 @@ def enc_flags(bitrate_mbps):
     )
 
 # ═══════════════════════════════════════════════════════════
-# SMART TESTS
+# PRE-FLIGHT TESTS
 # ═══════════════════════════════════════════════════════════
 def get_video_duration(source):
     log("⏱️ Probing source duration...")
@@ -333,17 +376,18 @@ def get_video_duration(source):
     return 0
 
 def get_network_speeds():
-    log("🌐 Checking network speed...")
+    log("🌐 Checking Network Download & Upload Speed...")
     try:
         import speedtest
         st = speedtest.Speedtest()
         st.get_best_server()
         d = st.download() / 1_000_000
         u = st.upload() / 1_000_000
-        log(f"   ⬇️ Download: {d:.2f} Mbps | ⬆️ Upload: {u:.2f} Mbps")
+        log(f"   ⬇️ Download Speed: {d:.2f} Mbps")
+        log(f"   ⬆️ Upload Speed: {u:.2f} Mbps")
         return d, u
     except Exception as e:
-        log(f"   ⚠️ Speedtest skipped: {e}")
+        log(f"   ⚠️ Speedtest error: {e}. Network check skipped.")
         return 0, 0
 
 def measure_cpu_speed(source, vf_chain, flags, secs=12):
@@ -501,6 +545,9 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
     ram_cap = int(shutil.disk_usage(BUF_DIR).free * 0.8)
     log(f"💾 Temp disk buffer: {BUF_DIR} | limit: {ram_cap / (1024**3):.2f} GB")
 
+    # Pre-flight network
+    get_network_speeds()
+
     inputs, filter_complex, video_map, audio_map, shortest = \
         build_inputs_and_graph(source, short_side)
 
@@ -510,7 +557,9 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
         tee = "|".join(f"[f=flv]{t}" for t in targets)
         out_format = f'-f tee "{tee}"'
 
+    # Pre-flight CPU
     src_dur = get_video_duration(source)
+    log("🔍 Pre-Flight Test: Checking CPU...")
     speed = measure_cpu_speed(source, build_vf(FILTER, short_side), flags)
     log(f"   🖥️ [{label}] CPU: {speed:.2f}x | Bitrate: {bitrate_mbps}M | Short side: {short_side}px")
     if speed <= 0: speed = 0.3
@@ -704,7 +753,7 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
 # ═══════════════════════════════════════════════════════════
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v38.5 — MULTI-QUALITY + v37.6 CORE")
+    log("🎮 MASTER AGENT v38.7 — RCLONE YT-DLP LOGIC")
     log(f"   Loop Setup   : {LOOP_MSG}")
     log(f"   Download     : {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')}")
     log(f"   YT Output    : {OUTPUT_LABEL.get(YT_OUTPUT_QUALITY,'1080p')} @ {YT_BITRATE}M")
