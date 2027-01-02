@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v39.0 — ZERO DOWNLOAD + v37.6 SMART BUFFER + SMART CACHE
+🎮 MASTER AGENT v39.1 — RESOLUTION INSPECTOR + ZERO DOWNLOAD + SMART BUFFER
 ======================================================================
 ✅ yt-dlp -g ONLY (no download, 3-5 sec fetch)
-✅ Direct video+audio URLs -> ffmpeg on-the-fly merge -> RTMP
+✅ Prints EXACT resolution (width x height), codec, fps, itag to terminal
 ✅ v37.6 Smart Buffer: CPU slow -> bada buffer -> 1x smooth stream
 ✅ v37.6 Smart Cache: Loop=1 -> no disk cache | Loop>1 -> 0% CPU loop
 ✅ v37.6 Pre-flight CPU + network check
@@ -154,7 +154,7 @@ def is_direct_media(url):
             or ".m3u8" in low or ".mpd" in low)
 
 # ═══════════════════════════════════════════════════════════
-# YT-DLP ENV + FETCH ONLY (NO DOWNLOAD)
+# YT-DLP ENV + FETCH ONLY (NO DOWNLOAD) + RESOLUTION INSPECT
 # ═══════════════════════════════════════════════════════════
 def ytdlp_env():
     env = os.environ.copy()
@@ -167,10 +167,56 @@ def get_deno_path():
     env = ytdlp_env()
     return shutil.which("deno", path=env.get("PATH")) or os.path.expanduser("~/.deno/bin/deno")
 
+def inspect_stream_resolution(url, requested_label, requested_h, client):
+    """
+    Use ffprobe to check ACTUAL resolution, codec, fps of fetched stream URL.
+    This tells us what we're REALLY streaming (not just what we asked for).
+    """
+    log("🔍 Inspecting ACTUAL stream resolution...")
+    try:
+        cmd = [
+            "ffprobe", "-v", "error",
+            "-select_streams", "v:0",
+            "-show_entries", "stream=width,height,codec_name,r_frame_rate",
+            "-of", "csv=p=0",
+            url,
+        ]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        if r.returncode == 0 and r.stdout.strip():
+            parts = r.stdout.strip().split(",")
+            w = int(parts[0]) if parts[0].isdigit() else 0
+            h = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+            codec = parts[2] if len(parts) > 2 else "?"
+            fps_s = parts[3] if len(parts) > 3 else "?"
+
+            # Determine resolution label
+            if h >= 2160: res_name = "4K"
+            elif h >= 1440: res_name = "2K"
+            elif h >= 1080: res_name = "1080p"
+            elif h >= 720: res_name = "720p"
+            elif h >= 480: res_name = "480p"
+            else: res_name = f"{h}p"
+
+            log(f"   📺 ACTUAL STREAM: {w}x{h} ({res_name}) | Codec: {codec} | FPS: {fps_s}")
+            log(f"   🔧 Source client: {client}")
+
+            if h >= requested_h or requested_h >= 9999:
+                log(f"   ✅ QUALITY MATCH: Requested {requested_label} → Got {res_name}")
+            else:
+                log(f"   ⚠️ QUALITY MISMATCH: Requested {requested_label} → Got {res_name}")
+                log(f"   💡 Note: '{client}' client on datacenter IP max ~720p without cookies")
+
+            return w, h, res_name
+        else:
+            log(f"   ⚠️ ffprobe could not inspect stream (may be HLS/live)")
+    except Exception as e:
+        log(f"   ⚠️ Resolution probe error: {e}")
+    return 0, 0, "unknown"
+
 def fetch_direct_urls(url, quality_id):
     """
     ONLY fetch direct stream URLs via yt-dlp -g. NO DOWNLOAD.
-    Returns list[str] of URLs (1 = combined/HLS, 2 = video+audio) or None.
+    Prints itag + resolution details.
     """
     max_h = DOWNLOAD_HEIGHT.get(quality_id, 1080)
     label = DOWNLOAD_LABEL.get(quality_id, "1080p")
@@ -179,6 +225,7 @@ def fetch_direct_urls(url, quality_id):
 
     if video_id:
         log(f"🔗 YouTube video: {video_id}")
+        log(f"   Watch URL: {watch_url}")
 
     fmt = f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b"
     deno_path = get_deno_path()
@@ -209,10 +256,18 @@ def fetch_direct_urls(url, quality_id):
                                timeout=90, env=ytdlp_env())
             if r.returncode == 0 and r.stdout.strip():
                 lines = [l.strip() for l in r.stdout.strip().split("\n") if l.strip()]
-                if len(lines) == 1:
-                    log(f"   ✅ [{client}] Combined/HLS URL ready")
-                else:
-                    log(f"   ✅ [{client}] Video + Audio URLs ready")
+
+                # 🔥 NEW: Show actual URL details + itag
+                log(f"   ✅ [{client}] Got {len(lines)} URL(s)")
+                for idx, u in enumerate(lines):
+                    kind = "video" if idx == 0 else "audio"
+                    m_itag = re.search(r'[?&]itag=(\d+)', u)
+                    itag = m_itag.group(1) if m_itag else "?"
+                    log(f"      [{kind}] itag={itag} | {u[:100]}...")
+
+                # 🔥 NEW: Probe actual resolution
+                inspect_stream_resolution(lines[0], label, max_h, client)
+
                 return lines
             err = (r.stderr or "").strip().split("\n")[-1] if r.stderr else "unknown"
             log(f"      [{client}] failed: {err[:140]}")
@@ -394,7 +449,7 @@ class ByteBuffer:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 # ═══════════════════════════════════════════════════════════
-# STREAMING ENGINE (v37.6 Smart Buffer + Smart Cache)
+# STREAMING ENGINE
 # ═══════════════════════════════════════════════════════════
 def build_inputs_and_graph(source, short_side):
     vf_chain = build_vf(FILTER, short_side)
@@ -509,21 +564,18 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
     # 🔥 v37.6 SMART BUFFER: CPU slow -> bada buffer for 1x smooth
     # ═══════════════════════════════════════════════════════════
     if worst >= 1.0:
-        # CPU fast (>= 1x) -> minimum buffer
         chosen_buf = MIN_BUFFER_SECS
-        log(f"   ✅ CPU fast ({speed:.2f}x >= 1.0x) -> min buffer {MIN_BUFFER_SECS}s")
+        log(f"   ✅ CPU fast ({speed:.2f}x >= 1.0x) → min buffer {MIN_BUFFER_SECS}s")
     elif src_dur > 0:
-        # CPU slow -> buffer = source * (1 - worst) + 30s
-        # Example: CPU 0.5x, source 341s -> 341*0.6+30 = 234s buffer
         chosen_buf = int(src_dur * (1.0 - worst)) + MIN_BUFFER_SECS
         max_possible_buf = int(src_dur - 15)
         if chosen_buf > max_possible_buf:
             chosen_buf = max_possible_buf
             log(f"   ✂️ Buffer capped at {chosen_buf}s (Source is only {int(src_dur)}s long).")
-        log(f"   ⚡ CPU slow ({speed:.2f}x) -> large buffer {chosen_buf}s (1x smooth)")
+        log(f"   ⚡ CPU slow ({speed:.2f}x) → large buffer {chosen_buf}s (1x smooth)")
     else:
         chosen_buf = 300
-        log("   ⚙️ Unknown duration -> 300s buffer")
+        log("   ⚙️ Unknown duration → 300s buffer")
 
     max_secs = int(ram_cap / bytes_per_sec)
     if chosen_buf > max_secs:
@@ -532,6 +584,8 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
     target_bytes = int(chosen_buf * bytes_per_sec)
     log(f"   ⚙️ [{label}] Smart buffer: {chosen_buf}s ({chosen_buf/60:.1f} min) "
         f"= {target_bytes/(1024*1024):.0f} MB")
+
+    log(f"   📹 [{label}] Target output: {short_side}px short @ {bitrate_mbps}M | FPS: {TARGET_FPS}")
 
     cmd1 = (f'ffmpeg -hide_banner -loglevel error -stats {inputs} '
             f'-filter_complex "{filter_complex}" {video_map}{audio_map} {shortest}'
@@ -567,9 +621,6 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
 
     buf = ByteBuffer(cap_bytes=target_bytes + 128 * 1024 * 1024, directory=BUF_DIR)
 
-    # ═══════════════════════════════════════════════════════════
-    # 🔥 v37.6 SMART CACHE: only save if looping
-    # ═══════════════════════════════════════════════════════════
     cache_f = None
     if NEED_CACHE:
         cache_f = open(CACHE_FILE, "wb")
@@ -610,6 +661,7 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
 
         if buf.size_snapshot() > 0 and not INTERRUPTED:
             log(f"\n✅ [{label}] Buffer FULL ({buf.size_snapshot() / (1024*1024):.1f} MB)! Starting Stream...")
+            log(f"   🚀 SENDING TO: {targets[0][:60]}...")
             last_status = time.time()
             starved = False
             while not INTERRUPTED:
@@ -654,9 +706,6 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
             try: os.remove("optional_audio.mp3")
             except Exception: pass
 
-    # ═══════════════════════════════════════════════════════════
-    # 🔥 v37.6 PHASE 3: LOOP FROM CACHE (0% CPU)
-    # ═══════════════════════════════════════════════════════════
     if (NEED_CACHE and os.path.exists(CACHE_FILE)
             and os.path.getsize(CACHE_FILE) > 0):
         log(f"\n🔄 [{label}] PHASE 3: LOOPING FROM DISK CACHE (0% CPU)...")
@@ -710,7 +759,7 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
 # ═══════════════════════════════════════════════════════════
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v39.0 — ZERO DOWNLOAD + v37.6 SMART BUFFER")
+    log("🎮 MASTER AGENT v39.1 — RESOLUTION INSPECTOR + SMART BUFFER")
     log(f"   Loop Setup   : {LOOP_MSG}")
     log(f"   Fetch Quality: {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')}")
     log(f"   YT Output    : {OUTPUT_LABEL.get(YT_OUTPUT_QUALITY,'1080p')} @ {YT_BITRATE}M")
@@ -732,7 +781,6 @@ def main():
                 log(f"   ⏱️ {i // 60} min remaining...")
             time.sleep(10)
 
-    # Resolve source: NO DOWNLOAD
     source = MANUAL_VIDEO_URL
     if is_direct_media(MANUAL_VIDEO_URL):
         log("🎯 Direct media URL — streaming as-is (0 sec wait)")
