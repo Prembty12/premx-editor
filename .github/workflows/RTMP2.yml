@@ -1,10 +1,10 @@
-name: Master Direct Streamer 2
+name: Master Direct Streamer
 
 on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: 'YouTube URL / Direct Video URL'
+        description: 'YouTube URL / Video ID / Direct MP4 URL'
         required: true
         default: ''
       audio_url:
@@ -114,6 +114,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
           FACEBOOK_STREAM_KEY: "${{ secrets.FACEBOOK_STREAM_KEY }}"
+          YOUTUBE_COOKIES:     "${{ secrets.YOUTUBE_COOKIES }}"
           MANUAL_FB_KEY: "${{ inputs.fb_key }}"
           MANUAL_YT_KEY: "${{ inputs.yt_key }}"
           MANUAL_VIDEO_URL: "${{ inputs.video_url }}"
