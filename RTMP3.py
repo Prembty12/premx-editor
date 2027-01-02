@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v38.8 — RCLONE YT-DLP + BACKGROUND DOWNLOAD + PARALLEL STREAM
+🎮 MASTER AGENT v39.3 — PARTIAL INSTANT STREAM + PRE-FLIGHT + SMART BUFFER
 ======================================================================
-✅ Exact v38.7 rclone yt-dlp logic (works without cookies, 2K download)
-✅ Background download + instant stream from partial file (no wait for full DL)
+✅ Partial file stream: starts as soon as first video chunk lands (NO merge wait)
+✅ Pre-flight Network + CPU check restored
 ✅ v37.6 Smart Buffer (CPU slow -> large buffer -> 1x smooth)
 ✅ v37.6 Smart Cache (Loop=1 no cache | Loop>1 0% CPU loop)
-✅ Per-platform YT/FB output quality + manual bitrate
+✅ Direct URL = instant stream
 """
 import os
 import sys
@@ -18,6 +18,7 @@ import threading
 import shutil
 import tempfile
 import json
+import glob
 from collections import deque
 from datetime import datetime, timedelta, timezone
 
@@ -88,7 +89,6 @@ FILTER         = os.getenv("FILTER", "2")
 SPEED_OPT      = os.getenv("SPEED", "1").strip()
 FPS_OPT        = os.getenv("FPS", "1")
 STREAM_GAP_MIN = int(os.getenv("STREAM_GAP_MIN", "2"))
-META_ARTIST    = os.getenv("META_ARTIST", "PremxGamer")
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 
@@ -248,7 +248,7 @@ def enc_flags(bitrate_mbps):
     )
 
 # ═══════════════════════════════════════════════════════════
-# PRE-FLIGHT TESTS
+# PRE-FLIGHT TESTS (Restored)
 # ═══════════════════════════════════════════════════════════
 def get_video_duration(source):
     log("⏱️ Probing source duration...")
@@ -371,7 +371,7 @@ class ByteBuffer:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 # ═══════════════════════════════════════════════════════════
-# STREAMING ENGINE (v38.7 exact + background download)
+# STREAMING ENGINE
 # ═══════════════════════════════════════════════════════════
 def build_inputs_and_graph(source, short_side):
     vf_chain = build_vf(FILTER, short_side)
@@ -643,32 +643,29 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
     return ok
 
 # ═══════════════════════════════════════════════════════════
-# BACKGROUND DOWNLOAD + PARALLEL STREAM
+# PARTIAL INSTANT STREAM (NO MERGE WAIT)
 # ═══════════════════════════════════════════════════════════
-def background_download_and_stream(url, quality_id, targets, short_side, bitrate_mbps, label):
+def partial_download_and_stream(url, quality_id, targets, short_side, bitrate_mbps, label):
     """
-    v38.7 exact yt-dlp download (single client, works without cookies)
-    BUT stream starts from partial file as soon as 5MB is downloaded.
-    Download continues in background.
+    Start yt-dlp download, watch for the first partial video file (.f*.mp4),
+    and IMMEDIATELY stream from it while download continues.
     """
-    max_height = DOWNLOAD_HEIGHT.get(quality_id, 1080)
+    max_h = DOWNLOAD_HEIGHT.get(quality_id, 1080)
     qlabel = DOWNLOAD_LABEL.get(quality_id, "1080p")
     video_id = extract_video_id(url)
     watch_url = f"https://www.youtube.com/watch?v={video_id}" if video_id else url
 
-    log(f"⬇️ Background download: {qlabel} (works without cookies)")
+    log(f"⬇️ Background partial download: {qlabel}")
     env = ytdlp_env()
     deno_path = shutil.which("deno", path=env.get("PATH"))
     log(f"   🔧 Deno: {deno_path or 'NOT FOUND'}")
 
-    out_file = "source_video.mp4"
-    for old in (out_file, "source_video.mkv", "source_video.webm",
-                "source_video.mp4.part", "source_video.mp4.ytdl"):
-        if os.path.exists(old):
-            try: os.remove(old)
-            except Exception: pass
+    # Cleanup previous
+    for old in glob.glob("source_video*") + ["cookies.txt"]:
+        try: os.remove(old)
+        except Exception: pass
 
-    fmt = f"bv*[height<={max_height}]+ba/b[height<={max_height}]/bv*+ba/b"
+    fmt = f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b"
     cmd = [
         "yt-dlp",
         "--remote-components", "ejs:github",
@@ -689,7 +686,6 @@ def background_download_and_stream(url, quality_id, targets, short_side, bitrate
 
     cmd.append(watch_url)
 
-    log(f"   🚀 yt-dlp downloading...")
     dl_proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT,
                                universal_newlines=True, env=env)
@@ -698,42 +694,44 @@ def background_download_and_stream(url, quality_id, targets, short_side, bitrate
         try:
             for line in dl_proc.stdout:
                 line = line.strip()
-                if not line:
-                    continue
+                if not line: continue
                 low = line.lower()
-                # Show all important lines (jsc:deno included!)
                 if any(kw in low for kw in [
                     "jsc:deno", "solving js", "ejs:github",
                     "download", "destination", "merg", "100%",
-                    "error", "warning", "extracting"
+                    "error", "warning", "extracting", "format"
                 ]):
                     log(f"   [dl] {line[:200]}")
         except Exception:
             pass
     threading.Thread(target=monitor_dl, daemon=True).start()
 
-    # Wait for file + minimum size for stream to start
-    log("⏳ Waiting for 5 MB download (instant stream trigger)...")
+    # Wait for FIRST partial file to appear (e.g. source_video.f271.mp4)
+    log("⏳ Waiting for first partial video chunk...")
+    first_file = None
     wait_start = time.time()
-    while time.time() - wait_start < 90:
-        if os.path.exists(out_file) and os.path.getsize(out_file) > 5 * 1024 * 1024:
-            log(f"   ✅ Partial file ready: {os.path.getsize(out_file)/(1024*1024):.1f} MB")
+    while time.time() - wait_start < 120:
+        candidates = []
+        for p in glob.glob("source_video.f*.mp4") + glob.glob("source_video.*.mp4") + ["source_video.mp4"]:
+            if os.path.exists(p) and os.path.getsize(p) > 2 * 1024 * 1024:
+                candidates.append(p)
+        if candidates:
+            first_file = max(candidates, key=os.path.getsize)
+            log(f"   ✅ Partial file found: {first_file} ({os.path.getsize(first_file)/(1024*1024):.1f} MB)")
             break
         if dl_proc.poll() is not None:
-            log(f"   ❌ yt-dlp failed (exit {dl_proc.returncode})")
+            log(f"   ❌ yt-dlp failed early (exit {dl_proc.returncode})")
             return False
         time.sleep(1)
 
-    if not os.path.exists(out_file) or os.path.getsize(out_file) < 1024:
-        log("   ❌ Download file not ready")
+    if not first_file:
+        log("   ❌ No partial file appeared")
         return False
 
-    # Start streaming from partial file (download continues in background!)
-    log("🚀 Starting stream from partial file (download continues)...")
-
-    # Build ffmpeg for partial local file
+    # Start ffmpeg on partial file immediately!
+    log(f"🚀 INSTANT STREAM from {first_file} (download continues...)")
     vf_chain = build_vf(FILTER, short_side)
-    inputs = f'-thread_queue_size 16384 -i "{out_file}" '
+    inputs = f'-thread_queue_size 16384 -i "{first_file}" '
     filter_complex = f'[0:v]{vf_chain}[vid]'
     video_map = '-map "[vid]" '
     audio_map = '-map 0:a? -af "' + audio_chain() + '" '
@@ -755,46 +753,28 @@ def background_download_and_stream(url, quality_id, targets, short_side, bitrate
     p2 = subprocess.Popen(cmd2, shell=True, stdin=subprocess.PIPE,
                           stderr=subprocess.PIPE, universal_newlines=False)
 
-    # Start streaming immediately with byte buffer
-    BUF_DIR = os.getenv("BUFFER_DIR", os.path.join(tempfile.gettempdir(), f"stream_buf_{label}"))
-    os.makedirs(BUF_DIR, exist_ok=True)
-    buf = ByteBuffer(cap_bytes=512 * 1024 * 1024, directory=BUF_DIR)
-
-    def reader():
-        try:
-            while not INTERRUPTED:
-                c = p1.stdout.read(1024 * 1024)
-                if not c: break
-                buf.put(c)
-        except Exception:
-            pass
-        finally:
-            buf.finish()
-    threading.Thread(target=reader, daemon=True).start()
-
     last_log = 0
     try:
         while not INTERRUPTED:
-            b = buf.get(timeout=2)
-            if b is None:
-                if buf.done and buf.size_snapshot() == 0:
+            chunk = p1.stdout.read(1024 * 1024)
+            if not chunk:
+                # Check if download has merged final file
+                if os.path.exists("source_video.mp4") and dl_proc.poll() is not None:
                     break
-                if time.time() - last_log >= 30:
-                    last_log = time.time()
-                    dl_size = os.path.getsize(out_file) / (1024 * 1024) if os.path.exists(out_file) else 0
-                    dl_done = dl_proc.poll() is not None
-                    log(f"   📊 [{label}] DL: {dl_size:.1f} MB | {'DONE' if dl_done else 'running'}")
+                if dl_proc.poll() is not None:
+                    break
+                time.sleep(0.5)
                 continue
             try:
-                p2.stdin.write(b); p2.stdin.flush()
+                p2.stdin.write(chunk); p2.stdin.flush()
             except BrokenPipeError:
                 log("   ❌ Pipe closed by platform")
                 break
             if time.time() - last_log >= 30:
                 last_log = time.time()
-                dl_size = os.path.getsize(out_file) / (1024 * 1024) if os.path.exists(out_file) else 0
+                sz = os.path.getsize(first_file) / (1024*1024) if os.path.exists(first_file) else 0
                 dl_done = dl_proc.poll() is not None
-                log(f"   📊 [{label}] DL: {dl_size:.1f} MB | {'DONE' if dl_done else 'running'}")
+                log(f"   📊 [{label}] DL: {sz:.1f} MB | {'DONE' if dl_done else 'running'}")
     except Exception as e:
         log(f"❌ [{label}] Pipeline error: {e}")
     finally:
@@ -803,7 +783,6 @@ def background_download_and_stream(url, quality_id, targets, short_side, bitrate
         p1.terminate()
         try: p2.wait(timeout=15)
         except Exception: p2.terminate()
-        buf.cleanup()
         if dl_proc.poll() is None:
             log("   ⏸️ Stopping background download...")
             dl_proc.terminate()
@@ -816,7 +795,7 @@ def background_download_and_stream(url, quality_id, targets, short_side, bitrate
 # ═══════════════════════════════════════════════════════════
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v38.8 — RCLONE YT-DLP + PARALLEL STREAM")
+    log("🎮 MASTER AGENT v39.3 — PARTIAL INSTANT STREAM + PRE-FLIGHT")
     log(f"   Loop Setup   : {LOOP_MSG}")
     log(f"   Fetch Quality: {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')}")
     log(f"   YT Output    : {OUTPUT_LABEL.get(YT_OUTPUT_QUALITY,'1080p')} @ {YT_BITRATE}M")
@@ -871,19 +850,15 @@ def main():
         for targets, short, bitrate, lbl in get_specs():
             stream_to_targets(url_norm, targets, short, bitrate, lbl)
     else:
-        log("\n📥 Starting background download + parallel stream...")
-        log("   (stream will start as soon as 5 MB downloaded)")
-        any_ok = False
+        log("\n📥 Starting PARTIAL instant stream (no merge wait)...")
         for targets, short, bitrate, lbl in get_specs():
-            if background_download_and_stream(url_norm, DOWNLOAD_QUALITY,
-                                              targets, short, bitrate, lbl):
-                any_ok = True
+            partial_download_and_stream(url_norm, DOWNLOAD_QUALITY,
+                                        targets, short, bitrate, lbl)
 
-        # Cleanup downloaded file
-        for f in ("source_video.mp4", "source_video.mkv", "source_video.webm"):
-            if os.path.exists(f):
-                try: os.remove(f)
-                except Exception: pass
+        # Cleanup
+        for f in glob.glob("source_video*"):
+            try: os.remove(f)
+            except Exception: pass
 
     log("\n" + "=" * 62)
     log("✅ Complete")
