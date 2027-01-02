@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v37.7 — SMART CACHE + DENO/YT-DLP RESOLVER
+🎮 MASTER AGENT v37.6 — SMART CACHE (NO DISK FILL FOR LONG VIDEOS)
 ======================================================================
-✅ ByteBuffer, smart cache, RTMP/RTMPS: unchanged
-✅ NEW: Deno runtime (--js-runtimes deno)
-✅ NEW: ejs:github / ejs:npm rotation + automatic fallback retry
-✅ NEW: optional YOUTUBE_COOKIES / YOUTUBE_COOKIES_FILE / YT_PROXY
-✅ NEW: VIDEO_QUALITY -> 4K/2K/1080p/720p format fallbacks
+✅ If Loop = 1: Does NOT save cache to disk (Prevents disk full on long videos).
+✅ If Loop > 1: Saves cache for 0% CPU looping.
+✅ Original v37.2 ByteBuffer and Logs intact.
+✅ Deno + EJS remote rotation added for YouTube fetch/download (no IP block).
 """
 import os
 import sys
 import re
-import json
 import time
-import random
 import signal
-import shutil
-import tempfile
 import subprocess
 import threading
+import shutil
+import tempfile
 from collections import deque
 from datetime import datetime, timedelta, timezone
 
@@ -67,9 +64,6 @@ BITRATE_REQ    = int(os.getenv("BITRATE", "8"))
 STREAM_GAP_MIN = int(os.getenv("STREAM_GAP_MIN", "2"))
 META_ARTIST    = os.getenv("META_ARTIST", "PremxGamer")
 
-# 🆕 Resolution selector input
-VIDEO_QUALITY  = os.getenv("VIDEO_QUALITY", "").strip()
-
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 
 LOOP_INPUT = os.getenv("LOOP_COUNT", "0").strip().lower()
@@ -94,6 +88,36 @@ SAFETY_FACTOR = 0.8
 MIN_BUFFER_SECS = 30
 CACHE_FILE = os.path.join(tempfile.gettempdir(), "encoded_cache.ts")
 
+# ═══════════════════════════════════════════════════════════
+# DENO / EJS REMOTE ROTATION (YouTube fetch fix)
+# ═══════════════════════════════════════════════════════════
+YTDLP_JS_RUNTIME      = os.getenv("YTDLP_JS_RUNTIME", "deno")
+YTDLP_REMOTE_ID       = os.getenv("YTDLP_REMOTE_ID", "ejs:github")
+YTDLP_FALLBACK_REMOTE = os.getenv("YTDLP_FALLBACK_REMOTE_ID", "ejs:npm")
+
+def _ytdlp_base_args():
+    """yt-dlp args — Deno JS runtime + rotating EJS remote component."""
+    return (
+        f'--js-runtimes {YTDLP_JS_RUNTIME} '
+        f'--remote-components "{YTDLP_REMOTE_ID}" '
+        f'--extractor-args "youtube:player_client=web_safari,android,ios" '
+        f'--retries 10 --fragment-retries 10 '
+    )
+
+def ytdlp_download_audio(url, out_tmpl="optional_audio.%(ext)s"):
+    """Download audio using Deno runtime; retry with fallback EJS on failure."""
+    cmd = (f'yt-dlp {_ytdlp_base_args()} --extract-audio --audio-format mp3 '
+           f'"{url}" -o "{out_tmpl}"')
+    r = subprocess.run(cmd, shell=True)
+    if r.returncode != 0:
+        log(f"   ⚠️ yt-dlp failed with {YTDLP_REMOTE_ID}, retrying with {YTDLP_FALLBACK_REMOTE}...")
+        cmd2 = (f'yt-dlp --js-runtimes {YTDLP_JS_RUNTIME} '
+                f'--remote-components "{YTDLP_FALLBACK_REMOTE}" '
+                f'--extractor-args "youtube:player_client=web_safari,android,ios" '
+                f'--retries 10 --fragment-retries 10 '
+                f'--extract-audio --audio-format mp3 "{url}" -o "{out_tmpl}"')
+        subprocess.run(cmd2, shell=True)
+
 def _tee():
     o = []
     if USE_YT: o.append(f"[f=flv]rtmp://a.rtmp.youtube.com/live2/{YOUTUBE_KEY}")
@@ -101,161 +125,7 @@ def _tee():
     return "|".join(o)
 
 # ═══════════════════════════════════════════════════════════
-# 🆕 1) DENO RUNTIME & PATH
-# ═══════════════════════════════════════════════════════════
-def ensure_deno_on_path():
-    deno_bin = str(os.path.expanduser("~/.deno/bin"))
-    current = os.environ.get("PATH", "")
-    if deno_bin not in current.split(os.pathsep):
-        os.environ["PATH"] = deno_bin + os.pathsep + current
-    return shutil.which("deno")
-
-def deno_runtime_args():
-    if not ensure_deno_on_path():
-        log("   ⚠️ Deno not on PATH; skipping --js-runtimes deno")
-        return []
-    return ["--js-runtimes", "deno"]
-
-# ═══════════════════════════════════════════════════════════
-# 🆕 2) REMOTE COMPONENT ROTATION + OPTIONAL COOKIES/PROXY
-# ═══════════════════════════════════════════════════════════
-REMOTE_COMPONENTS = {"ejs:github", "ejs:npm"}
-
-def _pick_components():
-    valid = ["ejs:github", "ejs:npm"]
-    primary = os.environ.get("DENO_REMOTE_COMPONENT", "").strip()
-    fallback = os.environ.get("DENO_FALLBACK_COMPONENT", "").strip()
-    if primary not in REMOTE_COMPONENTS:
-        primary = random.choice(valid)
-    if fallback not in REMOTE_COMPONENTS or fallback == primary:
-        fallback = "ejs:npm" if primary == "ejs:github" else "ejs:github"
-    return primary, fallback
-
-def _auth_and_proxy_args():
-    args = []
-    tmp_cookie = None
-    cfile = os.environ.get("YOUTUBE_COOKIES_FILE", "").strip()
-    craw  = os.environ.get("YOUTUBE_COOKIES", "").strip()
-    if cfile and os.path.isfile(cfile):
-        args += ["--cookies", cfile]
-    elif craw:
-        fd, tmp_cookie = tempfile.mkstemp(prefix="yt_cookies_", suffix=".txt")
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(craw)
-        args += ["--cookies", tmp_cookie]
-    proxy = os.environ.get("YT_PROXY", "").strip()
-    if proxy:
-        args += ["--proxy", proxy]
-    return args, tmp_cookie
-
-# ═══════════════════════════════════════════════════════════
-# 🆕 3) QUALITY SELECTOR
-# ═══════════════════════════════════════════════════════════
-QUALITY_MAP = {
-    "4K":    "2160",
-    "2160p": "2160",
-    "2K":    "1440",
-    "1440p": "1440",
-    "1080p": "1080",
-    "720p":  "720",
-}
-
-def quality_format_selector():
-    if not VIDEO_QUALITY:
-        return "bestvideo+bestaudio/best"
-    h = QUALITY_MAP.get(VIDEO_QUALITY)
-    if not h:
-        log(f"   ⚠️ Unknown VIDEO_QUALITY={VIDEO_QUALITY!r}; using best")
-        return "bestvideo+bestaudio/best"
-    return (f"bestvideo[height<={h}]+bestaudio/"
-            f"best[height<={h}]/"
-            f"bestvideo+bestaudio/best")
-
-# ═══════════════════════════════════════════════════════════
-# 🆕 YOUTUBE RESOLVER (drop-in, only for YouTube URLs)
-# ═══════════════════════════════════════════════════════════
-def is_youtube_url(url: str) -> bool:
-    if not url:
-        return False
-    return bool(re.search(r"(youtube\.com|youtu\.be)", url, re.I))
-
-def _run_ytdlp(cmd):
-    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    return p.returncode, p.stdout, p.stderr
-
-def _component_failure(stderr: str) -> bool:
-    if not stderr:
-        return False
-    low = stderr.lower()
-    needles = ("ejs:", "remote component", "js runtime", "deno",
-               "failed to download", "component")
-    return any(n in low for n in needles)
-
-def resolve_youtube_url(url: str):
-    """
-    Returns a direct playable URL (best video+audio merged via format selection)
-    using yt-dlp. Falls back to original URL if anything fails so streaming
-    still proceeds (same safety behavior as before).
-    """
-    deno_args = deno_runtime_args()
-    auth_args, tmp_cookie = _auth_and_proxy_args()
-    fmt = quality_format_selector()
-    primary, fallback = _pick_components()
-
-    def build(component):
-        return [
-            "yt-dlp",
-            *deno_args,
-            *auth_args,
-            "--remote-components", component,
-            "-f", fmt,
-            "--no-playlist",
-            "--no-warnings",
-            "-g",          # direct URL(s)
-            url,
-        ]
-
-    def extract_direct(stdout: str) -> str:
-        # -g returns 1 or 2 lines (video+audio). If merged by ffmpeg later,
-        # prefer first URL; ffmpeg can consume split audio separately but
-        # our pipeline expects single URL. So request best merged:
-        lines = [l.strip() for l in stdout.splitlines() if l.strip()]
-        return lines[0] if lines else url
-
-    try:
-        log(f"   🎬 Resolving YouTube URL with {primary} ...")
-        rc, out, err = _run_ytdlp(build(primary))
-        if rc == 0 and out.strip():
-            direct = extract_direct(out)
-            log(f"   ✅ Resolved via {primary}")
-            return direct
-
-        if _component_failure(err) or rc != 0:
-            log(f"   ↩️ Primary {primary} failed; retry with {fallback}")
-            rc2, out2, err2 = _run_ytdlp(build(fallback))
-            if rc2 == 0 and out2.strip():
-                direct = extract_direct(out2)
-                log(f"   ✅ Resolved via {fallback}")
-                return direct
-            log(f"   ⚠️ Both components failed. Using original URL.")
-            return url
-        return url
-    except Exception as e:
-        log(f"   ⚠️ Resolver error: {e}. Using original URL.")
-        return url
-    finally:
-        if tmp_cookie and os.path.exists(tmp_cookie):
-            try: os.remove(tmp_cookie)
-            except OSError: pass
-
-def maybe_resolve(url: str) -> str:
-    """Only resolve YouTube URLs; direct URLs pass through untouched."""
-    if is_youtube_url(url):
-        return resolve_youtube_url(url)
-    return url
-
-# ═══════════════════════════════════════════════════════════
-# FILTERS  (unchanged)
+# FILTERS
 # ═══════════════════════════════════════════════════════════
 def crop_chain():
     return {
@@ -293,7 +163,7 @@ def enc_flags(bitrate):
     )
 
 # ═══════════════════════════════════════════════════════════
-# SMART TESTS  (unchanged)
+# SMART TESTS
 # ═══════════════════════════════════════════════════════════
 def get_video_duration(url):
     log("⏱️ Probing source video duration...")
@@ -350,7 +220,7 @@ def measure_cpu_speed(url, vf_chain, flags, secs=12):
     return sum(tail) / len(tail)
 
 # ═══════════════════════════════════════════════════════════
-# BYTE BUFFER  (unchanged)
+# BYTE BUFFER (Disk-backed)
 # ═══════════════════════════════════════════════════════════
 class ByteBuffer:
     SEG = 8 * 1024 * 1024
@@ -414,14 +284,11 @@ class ByteBuffer:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 # ═══════════════════════════════════════════════════════════
-# STREAMING  (unchanged except maybe_resolve hook)
+# STREAMING
 # ═══════════════════════════════════════════════════════════
 def stream_direct(url, game_name):
     n = int(USE_YT) + int(USE_FB)
     if n == 0: return False
-
-    # 🆕 Resolve YouTube URLs before probing/encoding; direct URLs untouched
-    url = maybe_resolve(url)
 
     if os.path.exists(CACHE_FILE): os.remove(CACHE_FILE)
 
@@ -475,7 +342,7 @@ def stream_direct(url, game_name):
     audio_file_exists = False
 
     if AUDIO_URL:
-        subprocess.run(f'yt-dlp --extract-audio --audio-format mp3 "{AUDIO_URL}" -o "optional_audio.%(ext)s"', shell=True)
+        ytdlp_download_audio(AUDIO_URL)
         if os.path.exists("optional_audio.mp3"):
             audio_file_exists = True
             inputs += '-thread_queue_size 4096 -stream_loop -1 -i "optional_audio.mp3" '
@@ -595,9 +462,12 @@ def stream_direct(url, game_name):
         buf.cleanup()
         if os.path.exists("optional_audio.mp3"): os.remove("optional_audio.mp3")
 
-    # PHASE 3: SMART LOOP FROM CACHE  (unchanged)
+    # ═══════════════════════════════════════════════════════════
+    # PHASE 3: SMART LOOP FROM CACHE (0% CPU)
+    # ═══════════════════════════════════════════════════════════
     if (PLAYS == 0 or PLAYS > 1) and os.path.exists(CACHE_FILE):
         log("\n🔄 PHASE 3: LOOPING FROM DISK CACHE (0% CPU LOAD)...")
+
         log("   ⏳ Waiting for cache file to finalize...")
         last_size = -1
         for _ in range(15):
@@ -626,11 +496,10 @@ def stream_direct(url, game_name):
 
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v37.7 — SMART CACHE + DENO/YT-DLP RESOLVER")
+    log("🎮 MASTER AGENT v37.6 — SMART CACHE (NO DISK FILL)")
     log(f"   Loop Setup : {LOOP_MSG}")
     log(f"   Ratio      : {RATIO} | Filter: {FILTER} | Bitrate: {BITRATE_REQ}M")
     log(f"   FPS Lock   : {TARGET_FPS} FPS")
-    log(f"   Quality    : {VIDEO_QUALITY or 'auto'}")
     log("=" * 62)
 
     if MANUAL_VIDEO_URL:
