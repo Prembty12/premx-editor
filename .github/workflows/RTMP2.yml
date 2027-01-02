@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: 'Direct Video URL (Leave blank to use auto-rotation)'
-        required: false
+        description: 'YouTube URL / Video ID / Direct MP4 URL'
+        required: true
         default: ''
       audio_url:
         description: 'Optional Audio URL (Leave blank if not needed)'
@@ -23,6 +23,22 @@ on:
         description: 'Platform [both, fb, yt]'
         required: true
         default: 'fb'
+      download_quality:
+        description: 'Download Quality [1=720p, 2=1080p, 3=1440p(2K), 4=2160p(4K), 5=Best]'
+        required: true
+        default: '2'
+      yt_output_quality:
+        description: 'YouTube Output [1=720p, 2=1080p, 3=1440p(2K), 4=2160p(4K)]'
+        required: true
+        default: '3'
+      fb_output_quality:
+        description: 'Facebook Output [1=720p, 2=1080p, 3=1440p(2K)]'
+        required: true
+        default: '2'
+      bitrate:
+        description: 'Bitrate (Mbps) — manual [6, 8, 10, 12, 16, 18, 25]'
+        required: true
+        default: '12'
       loop_count:
         description: 'Loop [0=Once, 2=Twice, 10=10 Times, 24=24 Hours]'
         required: true
@@ -43,18 +59,18 @@ on:
         description: 'FPS [1=30, 2=60]'
         required: true
         default: '1'
-      bitrate:
-        description: 'Bitrate [8, 12, 16, 18] (Mbps)'
-        required: true
-        default: '12'
       gap_minutes:
         description: 'Gap before stream starts (Minutes)'
         required: true
         default: '1'
-      video_quality:
-        description: 'Video Quality [720=720p, 1080=1080p, 2k=1440p, 4k=2160p]'
-        required: true
-        default: '1080'
+      youtube_cookies:
+        description: 'Optional YouTube cookies (for age-restricted)'
+        required: false
+        default: ''
+
+concurrency:
+  group: master-streamer
+  cancel-in-progress: false
 
 jobs:
   stream:
@@ -68,14 +84,6 @@ jobs:
           fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache APT Packages
-        uses: actions/cache@v4
-        with:
-          path: /var/cache/apt/archives
-          key: ${{ runner.os }}-apt-v1
-          restore-keys: |
-            ${{ runner.os }}-apt-
-
       - name: Setup Python & Cache Pip
         uses: actions/setup-python@v5
         with:
@@ -85,60 +93,57 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg curl python3-pip jq unzip
+          sudo apt-get install -y ffmpeg curl python3-pip jq nodejs
 
-      # 🔥 NEW: Install Deno (JS runtime for yt-dlp YouTube challenges)
-      - name: Install Deno (JS Runtime for yt-dlp)
-        shell: bash
+      - name: Install Deno (JS runtime for yt-dlp)
         run: |
-          set -euo pipefail
           curl -fsSL https://deno.land/install.sh | sh
           echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
-          "$HOME/.deno/bin/deno" --version
 
-      # 🔥 NEW: Upgrade yt-dlp to latest (old pip version can't use Deno)
-      - name: Install Latest yt-dlp Binary
-        shell: bash
+      - name: Install yt-dlp + Python deps
         run: |
-          set -euo pipefail
-          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
-            -o /usr/local/bin/yt-dlp
+          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
           sudo chmod +x /usr/local/bin/yt-dlp
-          /usr/local/bin/yt-dlp --version
+          pip install requests speedtest-cli
 
-      - name: Install Python Dependencies
+      - name: Mask manual stream keys
+        if: ${{ inputs.fb_key != '' || inputs.yt_key != '' }}
         run: |
-          pip install yt-dlp requests speedtest-cli
+          echo "::add-mask::${{ inputs.fb_key }}"
+          echo "::add-mask::${{ inputs.yt_key }}"
 
       - name: Run Master Streamer
+        timeout-minutes: 350
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
           # Secrets Fallback
           YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
           FACEBOOK_STREAM_KEY: "${{ secrets.FACEBOOK_STREAM_KEY }}"
+          YOUTUBE_COOKIES:     "${{ inputs.youtube_cookies || secrets.YOUTUBE_COOKIES }}"
 
-          # 🔥 Manual Keys (Inputs)
+          # Manual Keys
           MANUAL_FB_KEY: "${{ inputs.fb_key }}"
           MANUAL_YT_KEY: "${{ inputs.yt_key }}"
 
-          # Inputs Mapping
+          # URLs
           MANUAL_VIDEO_URL: "${{ inputs.video_url }}"
           AUDIO_URL:        "${{ inputs.audio_url }}"
 
+          # Quality controls
+          DOWNLOAD_QUALITY:   "${{ inputs.download_quality }}"
+          YT_OUTPUT_QUALITY:  "${{ inputs.yt_output_quality }}"
+          FB_OUTPUT_QUALITY:  "${{ inputs.fb_output_quality }}"
+          BITRATE:            "${{ inputs.bitrate }}"
+
+          # Stream settings
           STREAM_MODE:    "${{ inputs.stream_mode }}"
           LOOP_COUNT:     "${{ inputs.loop_count }}"
           RATIO:          "${{ inputs.ratio }}"
           FILTER:         "${{ inputs.filter }}"
           SPEED:          "${{ inputs.speed }}"
           FPS:            "${{ inputs.fps }}"
-          BITRATE:        "${{ inputs.bitrate }}"
           STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
-          VIDEO_QUALITY:  "${{ inputs.video_quality }}"
-
-          # 🔥 NEW: Deno path + yt-dlp JS challenge support
-          DENO_PATH:      "${{ github.workspace }}/../.deno/bin"
-          YTDLP_JS_RUNTIME: "deno"
         run: python RTMP2.py
 
       - name: Commit Streamed Links (Safe - No Videos)
@@ -146,11 +151,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
+          git pull --rebase origin main || true
           git add "*.txt" "*.json" "*.md" || true
           git add game_links_livestream/ game_links_streamed/ Manual_links/ gaming_runtime_v8/ || true
-          git reset "*.mp4" || true
-
+          git reset -- '*.mp4' || true
           git commit -m "🤖 Stream Complete [skip ci]" || echo "No changes to commit"
-          git pull --rebase origin main || true
           git push || true
