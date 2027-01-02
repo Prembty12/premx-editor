@@ -7,10 +7,6 @@ on:
         description: 'Direct Video URL (Leave blank to use auto-rotation)'
         required: false
         default: ''
-      video_quality:
-        description: 'Resolution [4K, 2K, 1080p, 720p]'
-        required: true
-        default: '2K'
       audio_url:
         description: 'Optional Audio URL (Leave blank if not needed)'
         required: false
@@ -68,15 +64,12 @@ jobs:
           fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache APT and Deno
+      - name: Cache APT Packages
         uses: actions/cache@v4
         with:
-          path: |
-            /var/cache/apt/archives
-            /home/runner/.deno
-          key: ${{ runner.os }}-apt-deno-v1
+          path: /var/cache/apt/archives
+          key: ${{ runner.os }}-apt-v1
           restore-keys: |
-            ${{ runner.os }}-apt-deno-
             ${{ runner.os }}-apt-
 
       - name: Setup Python & Cache Pip
@@ -85,68 +78,37 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: Install System Dependencies & Deno
+      - name: Install Deno (JS Runtime for yt-dlp EJS)
         run: |
-          set -euo pipefail
+          curl -fsSL https://deno.land/install.sh | sh
+          echo "$HOME/.deno/bin" >> $GITHUB_PATH
+          $HOME/.deno/bin/deno --version
+
+      - name: Install System Dependencies
+        run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg curl unzip python3-pip jq
-          if ! command -v deno >/dev/null 2>&1; then
-            curl -fsSL https://deno.land/install.sh | sh
-          fi
-          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.deno/bin:$PATH"
-          deno --version || true
+          sudo apt-get install -y ffmpeg curl python3-pip jq
 
       - name: Install Python Dependencies
         run: |
-          pip install -U "yt-dlp[default]" requests speedtest-cli
+          pip install -U yt-dlp requests speedtest-cli
 
-      - name: Prepare Deno Remote Rotation & Cookies
-        id: deno_setup
-        env:
-          YOUTUBE_COOKIES: "${{ secrets.YOUTUBE_COOKIES }}"
-        run: |
-          set -euo pipefail
-          REMOTES=("ejs:github" "ejs:npm")
-          IDX=$((RANDOM % ${#REMOTES[@]}))
-          PRIMARY="${REMOTES[$IDX]}"
-          FALLBACK="${REMOTES[$((1 - IDX))]}"
-
-          COOKIE_PATH=""
-          if [ -n "${YOUTUBE_COOKIES:-}" ]; then
-            COOKIE_PATH="$RUNNER_TEMP/youtube_cookies.txt"
-            printf '%s\n' "$YOUTUBE_COOKIES" > "$COOKIE_PATH"
-          fi
-
-          {
-            echo "primary=$PRIMARY"
-            echo "fallback=$FALLBACK"
-            echo "cookie_path=$COOKIE_PATH"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Run Master Streamer
+      - name: Run Master Streamer 2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PATH: "/home/runner/.deno/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-
+          
           # Secrets Fallback
           YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
           FACEBOOK_STREAM_KEY: "${{ secrets.FACEBOOK_STREAM_KEY }}"
-
+          
           # 🔥 Manual Keys (Inputs)
           MANUAL_FB_KEY: "${{ inputs.fb_key }}"
           MANUAL_YT_KEY: "${{ inputs.yt_key }}"
-
-          # Deno Remote Rotation & Cookies
-          DENO_REMOTE_COMPONENT:   "${{ steps.deno_setup.outputs.primary }}"
-          DENO_FALLBACK_COMPONENT: "${{ steps.deno_setup.outputs.fallback }}"
-          YOUTUBE_COOKIES_FILE:    "${{ steps.deno_setup.outputs.cookie_path }}"
-
+          
           # Inputs Mapping
           MANUAL_VIDEO_URL: "${{ inputs.video_url }}"
-          VIDEO_QUALITY:    "${{ inputs.video_quality }}"
           AUDIO_URL:        "${{ inputs.audio_url }}"
-
+          
           STREAM_MODE:    "${{ inputs.stream_mode }}"
           LOOP_COUNT:     "${{ inputs.loop_count }}"
           RATIO:          "${{ inputs.ratio }}"
@@ -155,18 +117,28 @@ jobs:
           FPS:            "${{ inputs.fps }}"
           BITRATE:        "${{ inputs.bitrate }}"
           STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
-        run: python RTMP2.py
+        run: |
+          # Rotate EJS remote components to avoid YouTube IP/key blocks
+          REMOTE_COMPONENTS=("ejs:github" "ejs:npm")
+          RAND_IDX=$((RANDOM % ${#REMOTE_COMPONENTS[@]}))
+          NEW_REMOTE_ID="${REMOTE_COMPONENTS[$RAND_IDX]}"
+          FALLBACK_REMOTE_ID="${REMOTE_COMPONENTS[$((1 - RAND_IDX))]}"
+          export YTDLP_REMOTE_ID="$NEW_REMOTE_ID"
+          export YTDLP_FALLBACK_REMOTE_ID="$FALLBACK_REMOTE_ID"
+          export YTDLP_JS_RUNTIME="deno"
+          echo "🔀 Using remote component: $NEW_REMOTE_ID (fallback: $FALLBACK_REMOTE_ID)"
+          python RTMP2.py
 
       - name: Commit Streamed Links (Safe - No Videos)
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
+          
           git add "*.txt" "*.json" "*.md" || true
           git add game_links_livestream/ game_links_streamed/ Manual_links/ gaming_runtime_v8/ || true
           git reset "*.mp4" || true
-
+          
           git commit -m "🤖 Stream Complete [skip ci]" || echo "No changes to commit"
           git pull --rebase origin main || true
           git push || true
