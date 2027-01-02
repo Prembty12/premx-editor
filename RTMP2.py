@@ -88,11 +88,12 @@ def deno_ytdlp_args(remote_id):
     return f'--js-runtimes deno --remote-components {remote_id}'
 
 def resolve_youtube_stream(url, cookies_file=""):
+    """Returns (video_url, audio_url_or_empty)."""
     if not url or os.path.exists(url):
-        return url
+        return url, ""
     host = (urlparse(url).hostname or "").lower()
     if "youtu.be" not in host and "youtube.com" not in host:
-        return url
+        return url, ""
 
     remotes = [r for r in dict.fromkeys([DENO_REMOTE_COMPONENT, DENO_FALLBACK_COMPONENT]) if r]
     for remote in remotes:
@@ -118,12 +119,14 @@ def resolve_youtube_stream(url, cookies_file=""):
             lines = [ln.strip() for ln in (res.stdout or "").splitlines() if ln.strip()]
             if res.returncode == 0 and lines:
                 log(f"🔗 Resolved via yt-dlp ({remote})")
-                return lines[0]
+                v_url = lines[0]
+                a_url = lines[1] if len(lines) > 1 else ""
+                return v_url, a_url
             err = (res.stderr or "").strip().splitlines()
             log(f"⚠️ yt-dlp resolve failed ({remote}): {err[-1] if err else res.returncode}")
         except Exception as e:
             log(f"⚠️ yt-dlp resolve error ({remote}): {e}")
-    return ""
+    return "", ""
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 
@@ -151,8 +154,10 @@ CACHE_FILE = os.path.join(tempfile.gettempdir(), "encoded_cache.ts")
 
 def _tee():
     o = []
-    if USE_YT: o.append(f"[f=flv]rtmp://a.rtmp.youtube.com/live2/{YOUTUBE_KEY}")
-    if USE_FB: o.append(f"[f=flv]rtmps://live-api-s.facebook.com:443/rtmp/{FACEBOOK_KEY}")
+    if USE_YT:
+        o.append(f"[f=flv:onfail=ignore:use_fifo=1]rtmp://a.rtmp.youtube.com/live2/{YOUTUBE_KEY}")
+    if USE_FB:
+        o.append(f"[f=flv:onfail=ignore:use_fifo=1]rtmps://live-api-s.facebook.com:443/rtmp/{FACEBOOK_KEY}")
     return "|".join(o)
 
 # ═══════════════════════════════════════════════════════════
@@ -325,7 +330,7 @@ def stream_direct(url, game_name):
         log("❌ No stream key configured for selected STREAM_MODE.")
         return False
 
-    src_url = resolve_youtube_stream(url, YOUTUBE_COOKIES_FILE)
+    src_url, yt_audio_url = resolve_youtube_stream(url, YOUTUBE_COOKIES_FILE)
     if not src_url:
         log("❌ YouTube URL resolve nahi ho paya (429 / cookies / proxy check karo).")
         return False
@@ -384,6 +389,12 @@ def stream_direct(url, game_name):
     audio_map = ""
     video_map = ""
     audio_file_exists = False
+    yt_audio_idx = None
+
+    if yt_audio_url and not AUDIO_URL:
+        inputs += (f'-thread_queue_size 4096 -reconnect 1 -reconnect_streamed 1 '
+                   f'-reconnect_delay_max 5 -i "{yt_audio_url}" ')
+        yt_audio_idx = 1
 
     if AUDIO_URL:
         for remote_id in (DENO_REMOTE_COMPONENT, DENO_FALLBACK_COMPONENT):
@@ -404,7 +415,7 @@ def stream_direct(url, game_name):
 
     if os.path.exists("logo.png"):
         inputs += '-i "logo.png" '
-        logo_idx = 2 if audio_file_exists else 1
+        logo_idx = 2 if (audio_file_exists or yt_audio_idx is not None) else 1
         if audio_file_exists:
             filter_complex += f';[{logo_idx}:v]scale=160:-1[logo];[vid][logo]overlay=30:H-h-20[v_out]'
         else:
@@ -417,7 +428,10 @@ def stream_direct(url, game_name):
         video_map = '-map "[vid]" '
 
     if not audio_file_exists:
-        audio_map = '-map 0:a? -af "aresample=48000" '
+        if yt_audio_idx is not None:
+            audio_map = f'-map {yt_audio_idx}:a? -af "aresample=48000" '
+        else:
+            audio_map = '-map 0:a? -af "aresample=48000" '
 
     shortest = "-shortest " if audio_file_exists and PLAYS != 0 else ""
 
@@ -432,8 +446,8 @@ def stream_direct(url, game_name):
             f'-filter_complex "{filter_complex}" {video_map}{audio_map} {shortest}'
             f'{flags} -flush_packets 1 -f mpegts pipe:1')
 
-    cmd2 = (f'ffmpeg -hide_banner -loglevel info -stats -re -f mpegts -i pipe:0 '
-            f'-c copy -flvflags no_duration_filesize {out_format}')
+    cmd2 = (f'ffmpeg -hide_banner -loglevel info -stats -re -fflags +genpts -f mpegts -i pipe:0 '
+            f'-map 0:v:0 -map 0:a? -c copy -flvflags no_duration_filesize {out_format}')
 
     p1 = subprocess.Popen(cmd1, shell=True, stdout=subprocess.PIPE)
     p2 = subprocess.Popen(cmd2, shell=True, stdin=subprocess.PIPE,
@@ -543,7 +557,8 @@ def stream_direct(url, game_name):
         loops_to_do = -1 if PLAYS == 0 else PLAYS - 1
         loop_arg = f"-stream_loop {loops_to_do} " if loops_to_do != -1 else "-stream_loop -1 "
 
-        cmd_loop = f'ffmpeg -hide_banner -loglevel info -stats {loop_arg}-re -i "{CACHE_FILE}" -c copy -flvflags no_duration_filesize {out_format}'
+        cmd_loop = (f'ffmpeg -hide_banner -loglevel info -stats {loop_arg}-re -i "{CACHE_FILE}" '
+                    f'-map 0:v:0 -map 0:a? -c copy -flvflags no_duration_filesize {out_format}')
 
         p3 = subprocess.Popen(cmd_loop, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, universal_newlines=True)
         while p3.poll() is None:
@@ -563,6 +578,7 @@ def main():
     log(f"   Ratio      : {RATIO} | Filter: {FILTER} | Bitrate: {BITRATE_REQ}M")
     log(f"   FPS Lock   : {TARGET_FPS} FPS")
     log(f"   Quality    : {VIDEO_QUALITY}")
+    log(f"   Targets    : YT={'ON' if USE_YT else 'OFF'} | FB={'ON' if USE_FB else 'OFF'}")
     log(f"   Deno Remote: {DENO_REMOTE_COMPONENT} (fallback: {DENO_FALLBACK_COMPONENT})")
     log("=" * 62)
 
