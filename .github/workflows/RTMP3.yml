@@ -1,4 +1,4 @@
-name: Master Direct Streamer 3
+name: Master Direct Streamer
 
 on:
   workflow_dispatch:
@@ -111,7 +111,7 @@ jobs:
           echo "::add-mask::${{ inputs.fb_key }}"
           echo "::add-mask::${{ inputs.yt_key }}"
 
-      - name: Run Master Streamer 3
+      - name: Run Master Streamer
         timeout-minutes: 350
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -133,7 +133,7 @@ jobs:
           SPEED:          "${{ inputs.speed }}"
           FPS:            "${{ inputs.fps }}"
           STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
-        run: python RTMP3.py
+        run: python RTMP.py
 
       - name: Commit Streamed Links (Safe - No Videos)
         if: always()
