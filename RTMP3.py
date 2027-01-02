@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v39.1 — RESOLUTION INSPECTOR + ZERO DOWNLOAD + SMART BUFFER
+🎮 MASTER AGENT v39.2 — STRICT QUALITY FETCH + FALLBACK LOGS
 ======================================================================
-✅ yt-dlp -g ONLY (no download, 3-5 sec fetch)
-✅ Prints EXACT resolution (width x height), codec, fps, itag to terminal
-✅ v37.6 Smart Buffer: CPU slow -> bada buffer -> 1x smooth stream
-✅ v37.6 Smart Cache: Loop=1 -> no disk cache | Loop>1 -> 0% CPU loop
-✅ v37.6 Pre-flight CPU + network check
-✅ Per-platform YT/FB output quality + manual bitrate
+✅ Exact quality request (2K/1080p/720p) — fallback with clear terminal msg
+✅ "2K NOT AVAILABLE -> fetching 1080p" style logs
+✅ Zero download (yt-dlp -g only)
+✅ v37.6 Smart Buffer + Smart Cache intact
 """
 import os
 import sys
@@ -90,13 +88,10 @@ FPS_OPT        = os.getenv("FPS", "1")
 STREAM_GAP_MIN = int(os.getenv("STREAM_GAP_MIN", "2"))
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
-
 SPEED_MAP = {"1": 1.00, "2": 1.05, "3": 1.10, "4": 1.25, "5": 1.50, "6": 0.80}
 SPEED_FACTOR = SPEED_MAP.get(SPEED_OPT, 1.00)
 
-DOWNLOAD_HEIGHT = {"1": 720, "2": 1080, "3": 1440, "4": 2160, "5": 9999}
-DOWNLOAD_LABEL  = {"1": "720p", "2": "1080p", "3": "2K", "4": "4K", "5": "Best"}
-
+# ── Output Quality mapping ──
 OUTPUT_QUALITY = {"1": 720, "2": 1080, "3": 1440, "4": 2160}
 OUTPUT_LABEL   = {"1": "720p", "2": "1080p", "3": "2K", "4": "4K"}
 
@@ -105,6 +100,17 @@ FB_SHORT = OUTPUT_QUALITY.get(FB_OUTPUT_QUALITY, 1080)
 YT_BITRATE = BITRATE_MANUAL
 FB_BITRATE = BITRATE_MANUAL
 
+# ── Fetch quality → target height range ──
+# 1=720p, 2=1080p, 3=2K (1440p), 4=4K (2160p), 5=Best
+FETCH_QUALITY_MAP = {
+    "1": (720,  720,  "720p"),
+    "2": (1080, 1080, "1080p"),
+    "3": (1440, 1440, "2K (1440p)"),
+    "4": (2160, 2160, "4K (2160p)"),
+    "5": (0,    9999, "Best"),
+}
+
+# ── Loop parsing ──
 LOOP_INPUT = os.getenv("LOOP_COUNT", "0").strip().lower()
 LOOP_MSG = "Once (No Loop)"
 PLAYS = 1
@@ -133,6 +139,22 @@ MIN_BUFFER_SECS = 30
 CACHE_FILE = os.path.join(tempfile.gettempdir(), "encoded_cache.ts")
 
 # ═══════════════════════════════════════════════════════════
+# ITAG → Resolution mapping
+# ═══════════════════════════════════════════════════════════
+ITAG_MAP = {
+    "18":  (640,  360,  "360p"),
+    "22":  (1280, 720,  "720p"),
+    "37":  (1920, 1080, "1080p"),
+    "137": (1920, 1080, "1080p"),
+    "248": (1920, 1080, "1080p WebM"),
+    "299": (1920, 1080, "1080p60"),
+    "271": (2560, 1440, "2K (1440p)"),
+    "313": (3840, 2160, "4K (2160p)"),
+    "140": (0,    0,    "Audio 128k"),
+    "251": (0,    0,    "Audio 160k"),
+}
+
+# ═══════════════════════════════════════════════════════════
 # URL PARSER
 # ═══════════════════════════════════════════════════════════
 def extract_video_id(url_or_id):
@@ -154,7 +176,7 @@ def is_direct_media(url):
             or ".m3u8" in low or ".mpd" in low)
 
 # ═══════════════════════════════════════════════════════════
-# YT-DLP ENV + FETCH ONLY (NO DOWNLOAD) + RESOLUTION INSPECT
+# YT-DLP ENV + STRICT FETCH
 # ═══════════════════════════════════════════════════════════
 def ytdlp_env():
     env = os.environ.copy()
@@ -167,19 +189,67 @@ def get_deno_path():
     env = ytdlp_env()
     return shutil.which("deno", path=env.get("PATH")) or os.path.expanduser("~/.deno/bin/deno")
 
+def try_fetch_one_quality(watch_url, min_h, max_h, label, client, deno_path):
+    """
+    Try to fetch ONLY exact quality range (min_h <= height <= max_h).
+    Returns lines (URLs) if success, else None.
+    """
+    if min_h == 0 and max_h >= 9999:
+        # Best available
+        fmt = "bv*+ba/b"
+    elif min_h == max_h:
+        # Exact height
+        fmt = f"bv*[height={max_h}]+ba/b[height={max_h}]/bv*[height>={min_h}][height<={max_h}]+ba/b[height>={min_h}][height<={max_h}]"
+    else:
+        fmt = f"bv*[height>={min_h}][height<={max_h}]+ba/b[height>={min_h}][height<={max_h}]"
+
+    cmd = [
+        "yt-dlp",
+        "--js-runtimes", f"deno:{deno_path}",
+        "--remote-components", "ejs:github",
+        "--no-playlist",
+        "--no-warnings",
+        "--extractor-args", f"youtube:player_client={client}",
+        "-f", fmt,
+        "-g",
+    ]
+    if YOUTUBE_COOKIES:
+        with open("cookies.txt", "w") as f:
+            f.write(YOUTUBE_COOKIES)
+        cmd += ["--cookies", "cookies.txt"]
+    cmd.append(watch_url)
+
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True,
+                           timeout=90, env=ytdlp_env())
+        if r.returncode == 0 and r.stdout.strip():
+            lines = [l.strip() for l in r.stdout.strip().split("\n") if l.strip()]
+            return lines
+        err = (r.stderr or "").strip().split("\n")[-1] if r.stderr else "unknown"
+        log(f"      [{client}@{label}] {err[:140]}")
+    except subprocess.TimeoutExpired:
+        log(f"      [{client}@{label}] timeout")
+    except Exception as e:
+        log(f"      [{client}@{label}] error: {e}")
+    return None
+
 def inspect_stream_resolution(url, requested_label, requested_h, client):
     """
-    Use ffprobe to check ACTUAL resolution, codec, fps of fetched stream URL.
-    This tells us what we're REALLY streaming (not just what we asked for).
+    Determine actual resolution via ffprobe OR itag mapping.
+    Print clear match/mismatch.
     """
     log("🔍 Inspecting ACTUAL stream resolution...")
+    m_itag = re.search(r'[?&]itag=(\d+)', url)
+    itag = m_itag.group(1) if m_itag else None
+
+    # Try ffprobe with headers
     try:
         cmd = [
             "ffprobe", "-v", "error",
+            "-headers", "User-Agent: Mozilla/5.0\r\n",
             "-select_streams", "v:0",
             "-show_entries", "stream=width,height,codec_name,r_frame_rate",
-            "-of", "csv=p=0",
-            url,
+            "-of", "csv=p=0", url,
         ]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         if r.returncode == 0 and r.stdout.strip():
@@ -188,38 +258,48 @@ def inspect_stream_resolution(url, requested_label, requested_h, client):
             h = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
             codec = parts[2] if len(parts) > 2 else "?"
             fps_s = parts[3] if len(parts) > 3 else "?"
-
-            # Determine resolution label
-            if h >= 2160: res_name = "4K"
-            elif h >= 1440: res_name = "2K"
+            
+            if h >= 2160: res_name = "4K (2160p)"
+            elif h >= 1440: res_name = "2K (1440p)"
             elif h >= 1080: res_name = "1080p"
             elif h >= 720: res_name = "720p"
             elif h >= 480: res_name = "480p"
             else: res_name = f"{h}p"
-
+            
             log(f"   📺 ACTUAL STREAM: {w}x{h} ({res_name}) | Codec: {codec} | FPS: {fps_s}")
-            log(f"   🔧 Source client: {client}")
-
+            log(f"   🔧 Source client: {client} | itag={itag or '?'}")
+            
             if h >= requested_h or requested_h >= 9999:
                 log(f"   ✅ QUALITY MATCH: Requested {requested_label} → Got {res_name}")
             else:
                 log(f"   ⚠️ QUALITY MISMATCH: Requested {requested_label} → Got {res_name}")
-                log(f"   💡 Note: '{client}' client on datacenter IP max ~720p without cookies")
-
             return w, h, res_name
+    except Exception:
+        pass
+
+    # Fallback: itag mapping
+    if itag and itag in ITAG_MAP:
+        w, h, res_name = ITAG_MAP[itag]
+        log(f"   📺 ACTUAL STREAM (via itag): {w}x{h} ({res_name}) | itag={itag}")
+        log(f"   🔧 Source client: {client}")
+        if h >= requested_h or requested_h >= 9999:
+            log(f"   ✅ QUALITY MATCH: Requested {requested_label} → Got {res_name}")
         else:
-            log(f"   ⚠️ ffprobe could not inspect stream (may be HLS/live)")
-    except Exception as e:
-        log(f"   ⚠️ Resolution probe error: {e}")
+            log(f"   ⚠️ QUALITY MISMATCH: Requested {requested_label} → Got {res_name}")
+        return w, h, res_name
+    else:
+        log(f"   ⚠️ Could not determine resolution (itag={itag}, ffprobe failed)")
+    
     return 0, 0, "unknown"
 
-def fetch_direct_urls(url, quality_id):
+def fetch_direct_urls_strict(url, quality_id):
     """
-    ONLY fetch direct stream URLs via yt-dlp -g. NO DOWNLOAD.
-    Prints itag + resolution details.
+    STRICT quality fetch:
+    1. Try exact quality (e.g., 2K = 1440p) across all clients
+    2. If not found, print clear "X NOT AVAILABLE" message
+    3. Fallback to next lower quality (1080p → 720p → 360p)
+    4. Print what's being fetched
     """
-    max_h = DOWNLOAD_HEIGHT.get(quality_id, 1080)
-    label = DOWNLOAD_LABEL.get(quality_id, "1080p")
     video_id = extract_video_id(url)
     watch_url = f"https://www.youtube.com/watch?v={video_id}" if video_id else url
 
@@ -227,56 +307,63 @@ def fetch_direct_urls(url, quality_id):
         log(f"🔗 YouTube video: {video_id}")
         log(f"   Watch URL: {watch_url}")
 
-    fmt = f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b"
     deno_path = get_deno_path()
-    log(f"⚡ Fetching direct stream URL at {label} (NO DOWNLOAD)")
     log(f"   🔧 Deno: {deno_path}")
 
+    # Determine quality ladder to try
+    req_min, req_max, req_label = FETCH_QUALITY_MAP.get(quality_id, (1080, 1080, "1080p"))
+    
+    # Build fallback ladder
+    if quality_id == "5":
+        # Best — no strict ladder, just try each client with best
+        ladder = [(0, 9999, "Best")]
+    else:
+        # Build ladder from requested down to 360p
+        ladder = [(req_min, req_max, req_label)]
+        if quality_id == "4":  # 4K → try 2K, 1080, 720, 360
+            ladder += [(1440, 1440, "2K (1440p)"), (1080, 1080, "1080p"), (720, 720, "720p"), (360, 360, "360p")]
+        elif quality_id == "3":  # 2K → try 1080, 720, 360
+            ladder += [(1080, 1080, "1080p"), (720, 720, "720p"), (360, 360, "360p")]
+        elif quality_id == "2":  # 1080p → try 720, 360
+            ladder += [(720, 720, "720p"), (360, 360, "360p")]
+        elif quality_id == "1":  # 720p → try 360
+            ladder += [(360, 360, "360p")]
+
     clients = ["android_vr", "ios", "android", "tv", "web_safari", "mweb"]
-    for client in clients:
-        log(f"   🎭 Trying player_client={client}...")
-        cmd = [
-            "yt-dlp",
-            "--js-runtimes", f"deno:{deno_path}",
-            "--remote-components", "ejs:github",
-            "--no-playlist",
-            "--no-warnings",
-            "--extractor-args", f"youtube:player_client={client}",
-            "-f", fmt,
-            "-g",
-        ]
-        if YOUTUBE_COOKIES:
-            with open("cookies.txt", "w") as f:
-                f.write(YOUTUBE_COOKIES)
-            cmd += ["--cookies", "cookies.txt"]
-        cmd.append(watch_url)
 
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True,
-                               timeout=90, env=ytdlp_env())
-            if r.returncode == 0 and r.stdout.strip():
-                lines = [l.strip() for l in r.stdout.strip().split("\n") if l.strip()]
+    # ═══════════════════════════════════════════════════════════
+    # Try each quality level, then each client
+    # ═══════════════════════════════════════════════════════════
+    for q_idx, (q_min, q_max, q_label) in enumerate(ladder):
+        if q_idx > 0:
+            # Fallback level — print clear message
+            log(f"\n⚠️ {req_label} NOT AVAILABLE — now fetching {q_label}...")
+        else:
+            log(f"\n🎯 Requested quality: {q_label}")
 
-                # 🔥 NEW: Show actual URL details + itag
-                log(f"   ✅ [{client}] Got {len(lines)} URL(s)")
+        for client in clients:
+            log(f"   🎭 Trying player_client={client} @ {q_label}...")
+            lines = try_fetch_one_quality(watch_url, q_min, q_max, q_label, client, deno_path)
+            if lines:
+                log(f"   ✅ [{client}] Got {len(lines)} URL(s) at {q_label}")
                 for idx, u in enumerate(lines):
                     kind = "video" if idx == 0 else "audio"
                     m_itag = re.search(r'[?&]itag=(\d+)', u)
                     itag = m_itag.group(1) if m_itag else "?"
                     log(f"      [{kind}] itag={itag} | {u[:100]}...")
 
-                # 🔥 NEW: Probe actual resolution
-                inspect_stream_resolution(lines[0], label, max_h, client)
-
+                # Inspect actual resolution
+                actual_h = inspect_stream_resolution(lines[0], q_label, q_min, client)
+                
+                # Show summary
+                if q_idx > 0:
+                    log(f"   🔄 FALLBACK USED: {q_label} (requested {req_label} was unavailable)")
+                else:
+                    log(f"   🎯 EXACT MATCH: {q_label}")
+                
                 return lines
-            err = (r.stderr or "").strip().split("\n")[-1] if r.stderr else "unknown"
-            log(f"      [{client}] failed: {err[:140]}")
-        except subprocess.TimeoutExpired:
-            log(f"      [{client}] timeout")
-        except Exception as e:
-            log(f"      [{client}] error: {e}")
 
-    log("❌ All clients failed to fetch direct URL.")
+    log("❌ All clients and quality levels failed to fetch direct URL.")
     return None
 
 # ═══════════════════════════════════════════════════════════
@@ -560,9 +647,6 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
     chosen_speed = speed
     worst = speed * SAFETY_FACTOR
 
-    # ═══════════════════════════════════════════════════════════
-    # 🔥 v37.6 SMART BUFFER: CPU slow -> bada buffer for 1x smooth
-    # ═══════════════════════════════════════════════════════════
     if worst >= 1.0:
         chosen_buf = MIN_BUFFER_SECS
         log(f"   ✅ CPU fast ({speed:.2f}x >= 1.0x) → min buffer {MIN_BUFFER_SECS}s")
@@ -759,9 +843,9 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
 # ═══════════════════════════════════════════════════════════
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v39.1 — RESOLUTION INSPECTOR + SMART BUFFER")
+    log("🎮 MASTER AGENT v39.2 — STRICT QUALITY FETCH + FALLBACK LOGS")
     log(f"   Loop Setup   : {LOOP_MSG}")
-    log(f"   Fetch Quality: {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')}")
+    log(f"   Fetch Quality: {FETCH_QUALITY_MAP.get(DOWNLOAD_QUALITY, (0,0,'Best'))[2]}")
     log(f"   YT Output    : {OUTPUT_LABEL.get(YT_OUTPUT_QUALITY,'1080p')} @ {YT_BITRATE}M")
     log(f"   FB Output    : {OUTPUT_LABEL.get(FB_OUTPUT_QUALITY,'1080p')} @ {FB_BITRATE}M")
     log(f"   Ratio        : {RATIO} | Filter: {FILTER} | FPS: {TARGET_FPS}")
@@ -786,7 +870,7 @@ def main():
         log("🎯 Direct media URL — streaming as-is (0 sec wait)")
     else:
         log("\n⚡ Fetching direct stream URL (NO DOWNLOAD)...")
-        urls = fetch_direct_urls(MANUAL_VIDEO_URL, DOWNLOAD_QUALITY)
+        urls = fetch_direct_urls_strict(MANUAL_VIDEO_URL, DOWNLOAD_QUALITY)
         if not urls:
             log("❌ Could not fetch direct URL. Aborting.")
             return
