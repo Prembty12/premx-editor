@@ -1,4 +1,4 @@
-name: Master Direct Streamer 3
+name: Master Direct Streamer
 
 on:
   workflow_dispatch:
@@ -95,11 +95,14 @@ jobs:
         run: |
           curl -fsSL https://deno.land/install.sh | sh
           echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.deno/bin:$PATH"
+          deno --version
 
       - name: Install yt-dlp + Python deps
         run: |
           sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
           sudo chmod +x /usr/local/bin/yt-dlp
+          yt-dlp --version
           pip install requests speedtest-cli
 
       - name: Mask manual stream keys
@@ -114,7 +117,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
           FACEBOOK_STREAM_KEY: "${{ secrets.FACEBOOK_STREAM_KEY }}"
-          YOUTUBE_COOKIES:     "${{ secrets.YOUTUBE_COOKIES }}"
           MANUAL_FB_KEY: "${{ inputs.fb_key }}"
           MANUAL_YT_KEY: "${{ inputs.yt_key }}"
           MANUAL_VIDEO_URL: "${{ inputs.video_url }}"
@@ -130,7 +132,7 @@ jobs:
           SPEED:          "${{ inputs.speed }}"
           FPS:            "${{ inputs.fps }}"
           STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
-        run: python RTMP3.py
+        run: python RTMP.py
 
       - name: Commit Streamed Links (Safe - No Videos)
         if: always()
@@ -140,6 +142,6 @@ jobs:
           git pull --rebase origin main || true
           git add "*.txt" "*.json" "*.md" || true
           git add game_links_livestream/ game_links_streamed/ Manual_links/ gaming_runtime_v8/ || true
-          git reset -- '*.mp4' '*.mkv' '*.webm' '*.part' || true
+          git reset -- '*.mp4' '*.mkv' '*.webm' '*.part' 'cookies.txt' || true
           git commit -m "🤖 Stream Complete [skip ci]" || echo "No changes to commit"
           git push || true
