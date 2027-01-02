@@ -5,55 +5,55 @@
         "total_views": 2360,
         "uploaded_videos": 30,
         "avg_views_per_video": 78,
-        "view_share_percentage": 37.7
+        "view_share_percentage": 35.85
     },
     {
         "rank": 2,
         "game_name": "codModernWarfare4",
-        "total_views": 1399,
+        "total_views": 1403,
         "uploaded_videos": 27,
         "avg_views_per_video": 51,
-        "view_share_percentage": 22.35
+        "view_share_percentage": 21.31
     },
     {
         "rank": 3,
         "game_name": "captainpricecod",
-        "total_views": 901,
+        "total_views": 911,
         "uploaded_videos": 7,
-        "avg_views_per_video": 128,
-        "view_share_percentage": 14.39
+        "avg_views_per_video": 130,
+        "view_share_percentage": 13.84
     },
     {
         "rank": 4,
+        "game_name": "callofdutymw4",
+        "total_views": 535,
+        "uploaded_videos": 8,
+        "avg_views_per_video": 66,
+        "view_share_percentage": 8.13
+    },
+    {
+        "rank": 5,
         "game_name": "Wolverine",
         "total_views": 530,
         "uploaded_videos": 52,
         "avg_views_per_video": 10,
-        "view_share_percentage": 8.47
-    },
-    {
-        "rank": 5,
-        "game_name": "callofdutymw4",
-        "total_views": 520,
-        "uploaded_videos": 7,
-        "avg_views_per_video": 74,
-        "view_share_percentage": 8.31
+        "view_share_percentage": 8.05
     },
     {
         "rank": 6,
-        "game_name": "MarvelsSpiderMan2",
-        "total_views": 440,
-        "uploaded_videos": 56,
-        "avg_views_per_video": 7,
-        "view_share_percentage": 7.03
+        "game_name": "GTA6",
+        "total_views": 424,
+        "uploaded_videos": 1,
+        "avg_views_per_video": 424,
+        "view_share_percentage": 6.44
     },
     {
         "rank": 7,
-        "game_name": "GTA6",
-        "total_views": 110,
-        "uploaded_videos": 1,
-        "avg_views_per_video": 110,
-        "view_share_percentage": 1.76
+        "game_name": "MarvelsSpiderMan2",
+        "total_views": 420,
+        "uploaded_videos": 56,
+        "avg_views_per_video": 7,
+        "view_share_percentage": 6.38
     },
     {
         "rank": 8,

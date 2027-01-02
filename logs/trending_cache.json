@@ -1,22 +1,31 @@
 {
-  "last_updated": "2027-01-02 12:59:56 AM",
+  "last_updated": "2027-01-02 10:24:18 AM",
   "period_days": 7,
   "trending": [
     {
-      "game": "captainpricecod",
-      "views_7d": 901,
-      "avg_per_video": 300,
+      "game": "GTA6",
+      "views_7d": 314,
+      "avg_per_video": 314,
       "trend": "trending",
-      "ratio": 1.7045454545454546,
+      "ratio": 1.5287244401168452,
+      "fb_link": "https://www.facebook.com/reel/1659313075464882/",
+      "source_link": ""
+    },
+    {
+      "game": "captainpricecod",
+      "views_7d": 911,
+      "avg_per_video": 303,
+      "trend": "steady",
+      "ratio": 1.475170399221032,
       "fb_link": "https://www.facebook.com/reel/3057590551240076/",
       "source_link": ""
     },
     {
       "game": "codModernWarfare4",
-      "views_7d": 1389,
-      "avg_per_video": 231,
+      "views_7d": 1393,
+      "avg_per_video": 232,
       "trend": "steady",
-      "ratio": 1.3125,
+      "ratio": 1.1295034079844206,
       "fb_link": "https://www.facebook.com/reel/1975055093503375/",
       "source_link": ""
     }
@@ -24,10 +33,10 @@
   "below_avg": [
     {
       "game": "callofdutymw4",
-      "views_7d": 520,
-      "avg_per_video": 173,
+      "views_7d": 535,
+      "avg_per_video": 178,
       "trend": "slow",
-      "ratio": 0.9829545454545454,
+      "ratio": 0.866601752677702,
       "fb_link": "https://www.facebook.com/reel/1817387743304160/",
       "source_link": ""
     },
@@ -42,12 +51,12 @@
     }
   ],
   "recommendation": {
-    "game": "captainpricecod",
-    "views_7d": 901,
-    "avg_per_video": 300,
+    "game": "GTA6",
+    "views_7d": 314,
+    "avg_per_video": 314,
     "trend": "trending",
-    "ratio": 1.7045454545454546,
-    "fb_link": "https://www.facebook.com/reel/3057590551240076/",
+    "ratio": 1.5287244401168452,
+    "fb_link": "https://www.facebook.com/reel/1659313075464882/",
     "source_link": ""
   }
 }
