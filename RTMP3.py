@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v38.8 — CHUNKED STREAMING DOWNLOAD + PRE-FLIGHT
+🎮 MASTER AGENT v38.8.1 — CHUNKED STREAMING DOWNLOAD (FIXED)
 ======================================================================
-✅ yt-dlp chunk-by-chunk download (pura video ek saath nahi)
-✅ Download + encode + stream parallel (buffer ke hisaab se)
-✅ Pre-flight CPU + network (download/upload) check — v37.6 se copy
-✅ v38.7 ka per-platform YT/FB quality + speed + redaction
-✅ v37.6 ka ByteBuffer + Smart Cache intact
-✅ CPU load ~1x — jitna buffer utna hi download
+✅ Fix: global INTERRUPTED (UnboundLocalError)
+✅ Fix: yt-dlp --get-duration for YouTube (Duration unknown solved)
+✅ Chunk-by-chunk yt-dlp download + live encode + stream
+✅ Pre-flight CPU + Network (download/upload)
+✅ Per-platform YT/FB quality + speed + redaction
+✅ Smart Cache loop (v38.7 intact)
 """
 import os
 import sys
@@ -97,8 +97,8 @@ SPEED_MAP = {"1": 1.00, "2": 1.05, "3": 1.10, "4": 1.25, "5": 1.50, "6": 0.80}
 SPEED_FACTOR = SPEED_MAP.get(SPEED_OPT, 1.00)
 
 # ── Chunk / streaming download config ──
-CHUNK_SECONDS = int(os.getenv("CHUNK_SECONDS", "120"))   # har chunk = 120s
-CHUNK_MIN     = max(30, CHUNK_SECONDS)                    # safety min
+CHUNK_SECONDS = int(os.getenv("CHUNK_SECONDS", "120"))
+CHUNK_MIN     = max(30, CHUNK_SECONDS)
 CHUNK_DIR     = os.path.join(tempfile.gettempdir(), "chunk_dl")
 
 # ── Download quality (max height) ──
@@ -179,17 +179,38 @@ def ytdlp_env():
     return env
 
 # ═══════════════════════════════════════════════════════════
-# SOURCE PROBE
+# SOURCE PROBE (FIXED: yt-dlp --get-duration for YouTube)
 # ═══════════════════════════════════════════════════════════
 def get_video_duration(source):
     log("⏱️ Probing source duration...")
+    is_yt = ("youtube.com" in source.lower() or "youtu.be" in source.lower())
+    if is_yt:
+        try:
+            r = subprocess.run(
+                ["yt-dlp", "--get-duration", "--no-playlist", "--no-warnings", source],
+                capture_output=True, text=True, timeout=60, env=ytdlp_env()
+            )
+            if r.stdout.strip():
+                dur_str = r.stdout.strip().split("\n")[0]
+                parts = dur_str.split(":")
+                if len(parts) == 3:
+                    dur = int(parts[0])*3600 + int(parts[1])*60 + int(parts[2])
+                elif len(parts) == 2:
+                    dur = int(parts[0])*60 + int(parts[1])
+                else:
+                    dur = float(parts[0])
+                log(f"   📏 Duration (yt-dlp): {int(dur//60)}m {int(dur%60)}s ({int(dur)} seconds)")
+                return dur
+        except Exception as e:
+            log(f"   ⚠️ yt-dlp duration error: {e}")
+
     cmd = ["ffprobe","-v","error","-show_entries","format=duration",
            "-of","default=noprint_wrappers=1:nokey=1", source]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         if r.stdout.strip():
             dur = float(r.stdout.strip())
-            log(f"   📏 Duration: {int(dur//60)}m {int(dur%60)}s ({int(dur)} seconds)")
+            log(f"   📏 Duration (ffprobe): {int(dur//60)}m {int(dur%60)}s ({int(dur)} seconds)")
             return dur
     except Exception:
         pass
@@ -235,22 +256,17 @@ def measure_cpu_speed(source, vf_chain, flags, secs=12):
     return sum(tail) / len(tail)
 
 # ═══════════════════════════════════════════════════════════
-# CHUNKED STREAMING DOWNLOADER
+# CHUNKED STREAMING DOWNLOADER (FIXED: global INTERRUPTED)
 # ═══════════════════════════════════════════════════════════
 def stream_chunked_download(watch_url, max_height, duration, short_side,
                             vf_chain, flags, label, out_fmt, target_buffer_secs):
-    """
-    yt-dlp ko --download-sections se chunk-by-chunk download karta hai.
-    Har chunk download hote hi ek ffmpeg pipe me encode hota hai aur stream
-    shuru ho jata hai. Pura video download nahi hota — sirf buffer ke barabar.
-    """
+    global INTERRUPTED   # <-- FIX: UnboundLocalError
+
     os.makedirs(CHUNK_DIR, exist_ok=True)
     env = ytdlp_env()
     fmt = f"bv*[height<={max_height}]+ba/b[height<={max_height}]/bv*+ba/b"
 
-    # Chunk count
     if duration <= 0:
-        # Unknown duration — ek hi chunk (fallback)
         chunks = [(None, None)]
     else:
         step = CHUNK_MIN
@@ -287,7 +303,6 @@ def stream_chunked_download(watch_url, max_height, duration, short_side,
                 try: os.remove(chunk_file)
                 except Exception: pass
 
-            # ── yt-dlp chunk download ──
             cmd = [
                 "yt-dlp",
                 "--remote-components", "ejs:github",
@@ -306,8 +321,7 @@ def stream_chunked_download(watch_url, max_height, duration, short_side,
                 cmd += ["--cookies", "cookies.txt"]
             cmd.append(watch_url)
 
-            log(f"   ⬇️ [{label}] Chunk {idx+1}/{len(chunks)} "
-                f"({start}-{end}s) download...")
+            log(f"   ⬇️ [{label}] Chunk {idx+1}/{len(chunks)} ({start}-{end}s) download...")
             try:
                 p = subprocess.Popen(cmd, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT,
@@ -321,10 +335,8 @@ def stream_chunked_download(watch_url, max_height, duration, short_side,
                 log(f"   ❌ [{label}] yt-dlp chunk error: {e}")
                 break
 
-            # yt-dlp kabhi chunk_file.mp4 ya chunk_file.mp4.mp4 deta hai
             if not os.path.exists(chunk_file):
-                for cand in (chunk_file + ".mp4", chunk_file + ".mkv",
-                             chunk_file + ".webm"):
+                for cand in (chunk_file + ".mp4", chunk_file + ".mkv", chunk_file + ".webm"):
                     if os.path.exists(cand):
                         shutil.move(cand, chunk_file); break
 
@@ -332,7 +344,6 @@ def stream_chunked_download(watch_url, max_height, duration, short_side,
                 log(f"   ⚠️ [{label}] Chunk {idx+1} empty — skip.")
                 continue
 
-            # ── Encode chunk → pipe to rtmp ──
             cmd_enc = (f'ffmpeg -hide_banner -loglevel error -stats '
                        f'-thread_queue_size 8192 -i "{chunk_file}" '
                        f'-filter_complex "[0:v]{vf_chain}[vid]" -map "[vid]" '
@@ -341,7 +352,6 @@ def stream_chunked_download(watch_url, max_height, duration, short_side,
             p1 = subprocess.Popen(cmd_enc, shell=True, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL)
 
-            # Stream chunk bytes directly to p2 (no full buffer wait)
             try:
                 while not INTERRUPTED:
                     data = p1.stdout.read(1024 * 256)
@@ -361,7 +371,6 @@ def stream_chunked_download(watch_url, max_height, duration, short_side,
                 try: p1.wait(timeout=10)
                 except Exception: pass
 
-            # chunk file delete (disk save)
             try: os.remove(chunk_file)
             except Exception: pass
 
@@ -374,7 +383,6 @@ def stream_chunked_download(watch_url, max_height, duration, short_side,
         except Exception: pass
         try: p2.wait(timeout=15)
         except Exception: p2.terminate()
-        # cleanup chunk dir
         shutil.rmtree(CHUNK_DIR, ignore_errors=True)
 
     return ok
@@ -428,7 +436,7 @@ def enc_flags(bitrate_mbps):
     )
 
 # ═══════════════════════════════════════════════════════════
-# BYTE BUFFER (v37.6 intact)
+# BYTE BUFFER
 # ═══════════════════════════════════════════════════════════
 class ByteBuffer:
     SEG = 8 * 1024 * 1024
@@ -498,7 +506,6 @@ class ByteBuffer:
 # PRE-FLIGHT + STREAM ENGINE
 # ═══════════════════════════════════════════════════════════
 def compute_smart_buffer(source, vf_chain, flags, bitrate_mbps, label):
-    """v37.6 jaisa pre-flight: duration + CPU + buffer calc."""
     src_dur = get_video_duration(source)
     log("🔍 Pre-Flight Test: Checking CPU...")
     speed = measure_cpu_speed(source, vf_chain, flags)
@@ -525,28 +532,21 @@ def compute_smart_buffer(source, vf_chain, flags, bitrate_mbps, label):
         chosen_buf = max_secs
 
     target_bytes = int(chosen_buf * bytes_per_sec)
-    log(f"   ⚙️ [{label}] Smart buffer: {chosen_buf}s ({chosen_buf/60:.1f} min) "
-        f"= {target_bytes/(1024*1024):.0f} MB")
+    log(f"   ⚙️ [{label}] Smart buffer: {chosen_buf}s ({chosen_buf/60:.1f} min) = {target_bytes/(1024*1024):.0f} MB")
     return src_dur, speed, chosen_buf, target_bytes, BUF_DIR
 
 def stream_remote_chunked(watch_url, targets, short_side, bitrate_mbps, label):
-    """
-    YouTube/unknown URL → chunked streaming download (no full download).
-    """
     if not targets:
         return False
 
     flags = enc_flags(bitrate_mbps)
     vf_chain = build_vf(FILTER, short_side)
 
-    # Pre-flight network (v37.6)
     get_network_speeds()
 
-    # Pre-flight duration + CPU + buffer
     src_dur, speed, chosen_buf, target_bytes, BUF_DIR = \
         compute_smart_buffer(watch_url, vf_chain, flags, bitrate_mbps, label)
 
-    # Target output (tee / single)
     if len(targets) == 1:
         out_fmt = f'-f flv "{targets[0]}"'
     else:
@@ -565,10 +565,6 @@ def stream_remote_chunked(watch_url, targets, short_side, bitrate_mbps, label):
     return ok
 
 def stream_local_file(source, targets, short_side, bitrate_mbps, label):
-    """
-    Local file → v38.7 wala ByteBuffer + Smart Cache loop logic.
-    (Direct .mp4 / downloaded file)
-    """
     if not targets:
         return False
     if not os.path.exists(source):
@@ -648,8 +644,7 @@ def stream_local_file(source, targets, short_side, bitrate_mbps, label):
         try:
             for line_bytes in iter(p2.stderr.readline, b''):
                 safe = line_bytes.decode('utf-8', errors='ignore').strip()
-                if ("frame=" in safe or "speed=" in safe
-                        or "error" in safe.lower()):
+                if ("frame=" in safe or "speed=" in safe or "error" in safe.lower()):
                     log(f"      [rtmp-{label}] {safe[:150]}")
         except Exception:
             pass
@@ -686,8 +681,7 @@ def stream_local_file(source, targets, short_side, bitrate_mbps, label):
     last_log = 0
     ok = False
     try:
-        while (buf.size_snapshot() < target_bytes and not buf.done
-               and not INTERRUPTED):
+        while (buf.size_snapshot() < target_bytes and not buf.done and not INTERRUPTED):
             time.sleep(1)
             if time.time() - last_log >= 10:
                 last_log = time.time()
@@ -717,8 +711,7 @@ def stream_local_file(source, targets, short_side, bitrate_mbps, label):
                 if time.time() - last_status >= 30:
                     last_status = time.time()
                     sz = buf.size_snapshot()
-                    log(f"   📊 [{label}] Buffer left: {sz / bytes_per_sec:.0f}s "
-                        f"({sz / (1024*1024):.0f} MB)")
+                    log(f"   📊 [{label}] Buffer left: {sz / bytes_per_sec:.0f}s ({sz / (1024*1024):.0f} MB)")
             log(f"✅ [{label}] First play finished.")
             ok = True
     except Exception as e:
@@ -741,9 +734,7 @@ def stream_local_file(source, targets, short_side, bitrate_mbps, label):
             try: os.remove("optional_audio.mp3")
             except Exception: pass
 
-    # PHASE 3: LOOP FROM CACHE (v38.7 intact)
-    if (NEED_CACHE and os.path.exists(CACHE_FILE)
-            and os.path.getsize(CACHE_FILE) > 0):
+    if (NEED_CACHE and os.path.exists(CACHE_FILE) and os.path.getsize(CACHE_FILE) > 0):
         log(f"\n🔄 [{label}] PHASE 3: LOOPING FROM DISK CACHE (0% CPU)...")
         last_size = -1
         for _ in range(15):
@@ -794,10 +785,9 @@ def stream_local_file(source, targets, short_side, bitrate_mbps, label):
 # ═══════════════════════════════════════════════════════════
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v38.8 — CHUNKED STREAMING DOWNLOAD")
+    log("🎮 MASTER AGENT v38.8.1 — CHUNKED STREAMING DOWNLOAD (FIXED)")
     log(f"   Loop Setup   : {LOOP_MSG}")
-    log(f"   Download     : {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')} "
-        f"(chunk {CHUNK_MIN}s)")
+    log(f"   Download     : {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')} (chunk {CHUNK_MIN}s)")
     log(f"   YT Output    : {OUTPUT_LABEL.get(YT_OUTPUT_QUALITY,'1080p')} @ {YT_BITRATE}M")
     log(f"   FB Output    : {OUTPUT_LABEL.get(FB_OUTPUT_QUALITY,'1080p')} @ {FB_BITRATE}M")
     log(f"   Ratio        : {RATIO} | Filter: {FILTER} | FPS: {TARGET_FPS}")
@@ -831,9 +821,6 @@ def main():
     same_quality = (YT_SHORT == FB_SHORT and YT_BITRATE == FB_BITRATE)
     both_active = USE_YT and USE_FB
 
-    # ── Decide streaming mode ──
-    # YouTube/unknown → chunked streaming download (no full download)
-    # Direct media URL → local/remote file mode
     if kind in ("youtube", "unknown"):
         def run_target(targets, short, bitrate, label):
             return stream_remote_chunked(url_norm, targets, short, bitrate, label)
