@@ -2,3 +2,4 @@ callofdutymw46 | Link: https://github.com/Prembty12/premx-editor/releases/downlo
 callofdutymw419 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw419.mp4 | REJECT (OpenRouter): Static dialogue cutscene no gameplay action
 callofdutymw48 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw48.mp4 | REJECT (OpenRouter): Only dark walking and cutscene no combat
 callofdutymw47 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw47.mp4 | REJECT (OpenRouter): Boring corridor walking no combat
+callofdutymw45 | Link: https://github.com/Prembty12/premx-editor/releases/download/release-callofdutymw4/callofdutymw45.mp4 | REJECT (OpenRouter): Boring walking through dark corridors no action
