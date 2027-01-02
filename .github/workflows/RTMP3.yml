@@ -1,4 +1,4 @@
-name: Master Direct Streamer 3
+name: Master Direct Streamer
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ on:
         required: true
         default: 'fb'
       download_quality:
-        description: 'Download Quality [1=720p, 2=1080p, 3=1440p(2K), 4=2160p(4K), 5=Best]'
+        description: 'Fetch Quality [1=720p, 2=1080p, 3=1440p(2K), 4=2160p(4K), 5=Best]'
         required: true
         default: '2'
       yt_output_quality:
@@ -111,12 +111,13 @@ jobs:
           echo "::add-mask::${{ inputs.fb_key }}"
           echo "::add-mask::${{ inputs.yt_key }}"
 
-      - name: Run Master Streamer
+      - name: Run Master Streamer 3
         timeout-minutes: 350
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           YOUTUBE_STREAM_KEY:  "${{ secrets.YOUTUBE_STREAM_KEY }}"
           FACEBOOK_STREAM_KEY: "${{ secrets.FACEBOOK_STREAM_KEY }}"
+          YOUTUBE_COOKIES:     "${{ secrets.YOUTUBE_COOKIES }}"
           MANUAL_FB_KEY: "${{ inputs.fb_key }}"
           MANUAL_YT_KEY: "${{ inputs.yt_key }}"
           MANUAL_VIDEO_URL: "${{ inputs.video_url }}"
