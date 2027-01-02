@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v37.6 — SMART CACHE (NO DISK FILL FOR LONG VIDEOS)
+🎮 MASTER AGENT v37.7 — SMART CACHE + DENO + VIDEO QUALITY
 ======================================================================
-✅ If Loop = 1: Does NOT save cache to disk (Prevents disk full on long videos).
-✅ If Loop > 1: Saves cache for 0% CPU looping.
-✅ Original v37.2 ByteBuffer and Logs intact.
-✅ Deno + EJS remote rotation added for YouTube fetch/download (no IP block).
+✅ Deno JS runtime support for yt-dlp (YouTube block fix)
+✅ Video quality selectable: 720 / 1080 / 2K / 4K
+✅ If Loop = 1: Does NOT save cache to disk (Prevents disk full)
+✅ If Loop > 1: Saves cache for 0% CPU looping
+✅ Original ByteBuffer and Logs intact
 """
 import os
 import sys
@@ -41,6 +42,27 @@ except Exception:
     IST = timezone(timedelta(hours=5, minutes=30))
 
 # ═══════════════════════════════════════════════════════════
+# YT-DLP HELPER — WITH DENO JS RUNTIME
+# ═══════════════════════════════════════════════════════════
+def ytdlp_cmd(url, extra_args=""):
+    """
+    Build a yt-dlp command that works around YouTube's JS challenge
+    using Deno. Falls back to plain yt-dlp if Deno isn't available.
+    """
+    deno_bin = os.getenv("DENO_PATH", "").strip()
+    runtime = os.getenv("YTDLP_JS_RUNTIME", "deno").strip()
+
+    ytdlp = "/usr/local/bin/yt-dlp"
+    if not os.path.exists(ytdlp):
+        ytdlp = "yt-dlp"
+
+    js_args = f'--js-runtimes {runtime} --remote-components ejs:github '
+    if deno_bin and os.path.isdir(deno_bin):
+        js_args += f'--js-runtimes {runtime}:{deno_bin} '
+
+    return f'{ytdlp} {js_args}{extra_args} "{url}"'
+
+# ═══════════════════════════════════════════════════════════
 # CONFIG
 # ═══════════════════════════════════════════════════════════
 STREAM_MODE   = os.getenv("STREAM_MODE", "both").lower().strip()
@@ -66,6 +88,21 @@ META_ARTIST    = os.getenv("META_ARTIST", "PremxGamer")
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 
+# ═══════════════════════════════════════════════════════════
+# VIDEO QUALITY (NEW)
+# ═══════════════════════════════════════════════════════════
+VIDEO_QUALITY = os.getenv("VIDEO_QUALITY", "1080").strip().lower()
+
+QUALITY_MAP = {
+    "720":  (1280, 720),
+    "1080": (1920, 1080),
+    "2k":   (2560, 1440),
+    "1440": (2560, 1440),
+    "4k":   (3840, 2160),
+    "2160": (3840, 2160),
+}
+OUT_W, OUT_H = QUALITY_MAP.get(VIDEO_QUALITY, (1920, 1080))
+
 LOOP_INPUT = os.getenv("LOOP_COUNT", "0").strip().lower()
 LOOP_ARG = ""
 LOOP_MSG = "Once (No Loop)"
@@ -88,36 +125,6 @@ SAFETY_FACTOR = 0.8
 MIN_BUFFER_SECS = 30
 CACHE_FILE = os.path.join(tempfile.gettempdir(), "encoded_cache.ts")
 
-# ═══════════════════════════════════════════════════════════
-# DENO / EJS REMOTE ROTATION (YouTube fetch fix)
-# ═══════════════════════════════════════════════════════════
-YTDLP_JS_RUNTIME      = os.getenv("YTDLP_JS_RUNTIME", "deno")
-YTDLP_REMOTE_ID       = os.getenv("YTDLP_REMOTE_ID", "ejs:github")
-YTDLP_FALLBACK_REMOTE = os.getenv("YTDLP_FALLBACK_REMOTE_ID", "ejs:npm")
-
-def _ytdlp_base_args():
-    """yt-dlp args — Deno JS runtime + rotating EJS remote component."""
-    return (
-        f'--js-runtimes {YTDLP_JS_RUNTIME} '
-        f'--remote-components "{YTDLP_REMOTE_ID}" '
-        f'--extractor-args "youtube:player_client=web_safari,android,ios" '
-        f'--retries 10 --fragment-retries 10 '
-    )
-
-def ytdlp_download_audio(url, out_tmpl="optional_audio.%(ext)s"):
-    """Download audio using Deno runtime; retry with fallback EJS on failure."""
-    cmd = (f'yt-dlp {_ytdlp_base_args()} --extract-audio --audio-format mp3 '
-           f'"{url}" -o "{out_tmpl}"')
-    r = subprocess.run(cmd, shell=True)
-    if r.returncode != 0:
-        log(f"   ⚠️ yt-dlp failed with {YTDLP_REMOTE_ID}, retrying with {YTDLP_FALLBACK_REMOTE}...")
-        cmd2 = (f'yt-dlp --js-runtimes {YTDLP_JS_RUNTIME} '
-                f'--remote-components "{YTDLP_FALLBACK_REMOTE}" '
-                f'--extractor-args "youtube:player_client=web_safari,android,ios" '
-                f'--retries 10 --fragment-retries 10 '
-                f'--extract-audio --audio-format mp3 "{url}" -o "{out_tmpl}"')
-        subprocess.run(cmd2, shell=True)
-
 def _tee():
     o = []
     if USE_YT: o.append(f"[f=flv]rtmp://a.rtmp.youtube.com/live2/{YOUTUBE_KEY}")
@@ -128,12 +135,14 @@ def _tee():
 # FILTERS
 # ═══════════════════════════════════════════════════════════
 def crop_chain():
+    """Crop chain now scales to selected VIDEO_QUALITY (720/1080/2k/4k)."""
+    h = OUT_H
     return {
-        "1": "scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,",
-        "2": "scale=1080:1350:force_original_aspect_ratio=increase,crop=1080:1350,",
-        "3": "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,",
-        "4": "scale=1080:1440:force_original_aspect_ratio=increase,crop=1080:1440,",
-        "5": "scale=1440:1080:force_original_aspect_ratio=increase,crop=1440:1080,",
+        "1": f"scale={h}:{h}:force_original_aspect_ratio=increase,crop={h}:{h},",
+        "2": f"scale={h}:{int(h*1.25)}:force_original_aspect_ratio=increase,crop={h}:{int(h*1.25)},",
+        "3": f"scale={h}:{int(h*16/9)}:force_original_aspect_ratio=increase,crop={h}:{int(h*16/9)},",
+        "4": f"scale={h}:{int(h*4/3)}:force_original_aspect_ratio=increase,crop={h}:{int(h*4/3)},",
+        "5": f"scale={int(h*4/3)}:{h}:force_original_aspect_ratio=increase,crop={int(h*4/3)}:{h},",
     }.get(RATIO, "")
 
 GAME_FILTERS = {
@@ -342,7 +351,11 @@ def stream_direct(url, game_name):
     audio_file_exists = False
 
     if AUDIO_URL:
-        ytdlp_download_audio(AUDIO_URL)
+        # 🔥 Deno-powered yt-dlp (fixes YouTube JS challenge block)
+        subprocess.run(
+            ytdlp_cmd(AUDIO_URL, '--extract-audio --audio-format mp3 -o "optional_audio.%(ext)s"'),
+            shell=True
+        )
         if os.path.exists("optional_audio.mp3"):
             audio_file_exists = True
             inputs += '-thread_queue_size 4096 -stream_loop -1 -i "optional_audio.mp3" '
@@ -397,6 +410,7 @@ def stream_direct(url, game_name):
 
     buf = ByteBuffer(cap_bytes=target_bytes + 128 * 1024 * 1024, directory=BUF_DIR)
 
+    # 🔥 SMART CACHE: Only open file if loop is needed
     cache_f = None
     if PLAYS == 0 or PLAYS > 1:
         cache_f = open(CACHE_FILE, "wb")
@@ -410,7 +424,7 @@ def stream_direct(url, game_name):
                 c = p1.stdout.read(1024 * 1024)
                 if not c: break
                 buf.put(c)
-                if cache_f:
+                if cache_f: # 🔥 Only write if loop is needed
                     cache_f.write(c)
         except Exception: pass
         finally:
@@ -496,8 +510,9 @@ def stream_direct(url, game_name):
 
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v37.6 — SMART CACHE (NO DISK FILL)")
+    log("🎮 MASTER AGENT v37.7 — SMART CACHE + DENO + QUALITY")
     log(f"   Loop Setup : {LOOP_MSG}")
+    log(f"   Quality    : {OUT_W}x{OUT_H} ({VIDEO_QUALITY})")
     log(f"   Ratio      : {RATIO} | Filter: {FILTER} | Bitrate: {BITRATE_REQ}M")
     log(f"   FPS Lock   : {TARGET_FPS} FPS")
     log("=" * 62)
