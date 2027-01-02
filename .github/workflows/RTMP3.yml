@@ -63,10 +63,6 @@ on:
         description: 'Gap before stream starts (Minutes)'
         required: true
         default: '1'
-      chunk_seconds:
-        description: 'Chunk size in seconds for streaming download (default 120)'
-        required: false
-        default: '120'
 
 concurrency:
   group: master-streamer
@@ -94,7 +90,6 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg curl python3-pip jq nodejs
-          ffmpeg -version | head -1
 
       - name: Install Deno (JS runtime for yt-dlp)
         run: |
@@ -110,19 +105,13 @@ jobs:
           yt-dlp --version
           pip install requests speedtest-cli
 
-      - name: Verify Deno + yt-dlp
-        run: |
-          which deno && deno --version
-          which yt-dlp && yt-dlp --version
-          yt-dlp --remote-components ejs:github --version
-
       - name: Mask manual stream keys
         if: ${{ inputs.fb_key != '' || inputs.yt_key != '' }}
         run: |
           echo "::add-mask::${{ inputs.fb_key }}"
           echo "::add-mask::${{ inputs.yt_key }}"
 
-      - name: Run Master Streamer
+      - name: Run Master Streamer 3
         timeout-minutes: 350
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -144,7 +133,6 @@ jobs:
           SPEED:          "${{ inputs.speed }}"
           FPS:            "${{ inputs.fps }}"
           STREAM_GAP_MIN: "${{ inputs.gap_minutes }}"
-          CHUNK_SECONDS:  "${{ inputs.chunk_seconds }}"
         run: python RTMP3.py
 
       - name: Commit Streamed Links (Safe - No Videos)
