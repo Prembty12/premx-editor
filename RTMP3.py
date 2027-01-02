@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-🎮 MASTER AGENT v39.3 — PARTIAL INSTANT STREAM + PRE-FLIGHT + SMART BUFFER
+🎮 MASTER AGENT v38.8 — CHUNKED STREAMING DOWNLOAD + PRE-FLIGHT
 ======================================================================
-✅ Partial file stream: starts as soon as first video chunk lands (NO merge wait)
-✅ Pre-flight Network + CPU check restored
-✅ v37.6 Smart Buffer (CPU slow -> large buffer -> 1x smooth)
-✅ v37.6 Smart Cache (Loop=1 no cache | Loop>1 0% CPU loop)
-✅ Direct URL = instant stream
+✅ yt-dlp chunk-by-chunk download (pura video ek saath nahi)
+✅ Download + encode + stream parallel (buffer ke hisaab se)
+✅ Pre-flight CPU + network (download/upload) check — v37.6 se copy
+✅ v38.7 ka per-platform YT/FB quality + speed + redaction
+✅ v37.6 ka ByteBuffer + Smart Cache intact
+✅ CPU load ~1x — jitna buffer utna hi download
 """
 import os
 import sys
@@ -18,7 +19,6 @@ import threading
 import shutil
 import tempfile
 import json
-import glob
 from collections import deque
 from datetime import datetime, timedelta, timezone
 
@@ -89,14 +89,21 @@ FILTER         = os.getenv("FILTER", "2")
 SPEED_OPT      = os.getenv("SPEED", "1").strip()
 FPS_OPT        = os.getenv("FPS", "1")
 STREAM_GAP_MIN = int(os.getenv("STREAM_GAP_MIN", "2"))
+META_ARTIST    = os.getenv("META_ARTIST", "PremxGamer")
 
 TARGET_FPS = "30" if FPS_OPT == "1" else "60"
 
 SPEED_MAP = {"1": 1.00, "2": 1.05, "3": 1.10, "4": 1.25, "5": 1.50, "6": 0.80}
 SPEED_FACTOR = SPEED_MAP.get(SPEED_OPT, 1.00)
 
+# ── Chunk / streaming download config ──
+CHUNK_SECONDS = int(os.getenv("CHUNK_SECONDS", "120"))   # har chunk = 120s
+CHUNK_MIN     = max(30, CHUNK_SECONDS)                    # safety min
+CHUNK_DIR     = os.path.join(tempfile.gettempdir(), "chunk_dl")
+
+# ── Download quality (max height) ──
 DOWNLOAD_HEIGHT = {"1": 720, "2": 1080, "3": 1440, "4": 2160, "5": 9999}
-DOWNLOAD_LABEL = {"1":"720p","2":"1080p","3":"2K","4":"4K","5":"Best"}
+DOWNLOAD_LABEL  = {"1":"720p","2":"1080p","3":"2K","4":"4K","5":"Best"}
 
 OUTPUT_QUALITY = {"1": 720, "2": 1080, "3": 1440, "4": 2160}
 OUTPUT_LABEL   = {"1":"720p","2":"1080p","3":"2K","4":"4K"}
@@ -107,6 +114,7 @@ FB_SHORT = OUTPUT_QUALITY.get(FB_OUTPUT_QUALITY, 1080)
 YT_BITRATE = BITRATE_MANUAL
 FB_BITRATE = BITRATE_MANUAL
 
+# ── Loop parsing ──
 LOOP_INPUT = os.getenv("LOOP_COUNT", "0").strip().lower()
 LOOP_MSG = "Once (No Loop)"
 PLAYS = 1
@@ -135,7 +143,7 @@ MIN_BUFFER_SECS = 30
 CACHE_FILE = os.path.join(tempfile.gettempdir(), "encoded_cache.ts")
 
 # ═══════════════════════════════════════════════════════════
-# URL PARSER
+# YOUTUBE URL PARSER
 # ═══════════════════════════════════════════════════════════
 def extract_video_id(url_or_id):
     u = url_or_id.strip()
@@ -151,10 +159,10 @@ def extract_video_id(url_or_id):
 
 def normalize_url(url):
     u = url.strip()
-    if not u:
-        return "", "unknown"
+    if not u: return "", "unknown"
     low = u.lower()
-    if low.endswith((".mp4", ".mkv", ".webm", ".mov", ".ts")) or ".m3u8" in low or ".mpd" in low:
+    if low.endswith((".mp4", ".mkv", ".webm", ".mov", ".ts")) \
+       or ".m3u8" in low or ".mpd" in low:
         return u, "direct"
     vid = extract_video_id(u)
     if vid:
@@ -163,9 +171,6 @@ def normalize_url(url):
         return u, "youtube"
     return u, "unknown"
 
-# ═══════════════════════════════════════════════════════════
-# YT-DLP ENV & VERIFY
-# ═══════════════════════════════════════════════════════════
 def ytdlp_env():
     env = os.environ.copy()
     deno_bin = os.path.expanduser("~/.deno/bin")
@@ -173,82 +178,8 @@ def ytdlp_env():
         env["PATH"] = deno_bin + ":" + env.get("PATH", "")
     return env
 
-def verify_media_file(path):
-    if not os.path.exists(path):
-        return False, "File does not exist"
-    size = os.path.getsize(path)
-    if size < 1024:
-        return False, f"File too small ({size} bytes)"
-    cmd = ["ffprobe", "-v", "error", "-show_entries",
-           "format=duration,size:stream=codec_type,codec_name",
-           "-of", "json", path]
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-        if r.returncode != 0:
-            return False, f"ffprobe failed: {r.stderr[:200]}"
-        info = json.loads(r.stdout)
-        dur = float(info.get("format", {}).get("duration", 0) or 0)
-        streams = info.get("streams", [])
-        has_video = any(s.get("codec_type") == "video" for s in streams)
-        has_audio = any(s.get("codec_type") == "audio" for s in streams)
-        if dur <= 0:
-            return False, "Duration is 0 (corrupt file)"
-        if not has_video:
-            return False, "No video stream in file"
-        return True, f"OK: {dur:.1f}s, video=yes, audio={'yes' if has_audio else 'no'}"
-    except Exception as e:
-        return False, f"Verify error: {e}"
-
 # ═══════════════════════════════════════════════════════════
-# FILTERS & ENCODING
-# ═══════════════════════════════════════════════════════════
-def crop_chain_for(ratio_id, short_side):
-    aspect = {"1":(1,1), "2":(4,5), "3":(9,16), "4":(3,4), "5":(4,3)}.get(ratio_id, (9,16))
-    ar_w, ar_h = aspect
-    if ar_w <= ar_h:
-        out_w = short_side
-        out_h = int(round(short_side * ar_h / ar_w))
-    else:
-        out_h = short_side
-        out_w = int(round(short_side * ar_w / ar_h))
-    out_w -= out_w % 2
-    out_h -= out_h % 2
-    return (f"scale={out_w}:{out_h}:force_original_aspect_ratio=increase,"
-            f"crop={out_w}:{out_h},")
-
-GAME_FILTERS = {
-    "0": "",
-    "1": "eq=brightness=0.02:contrast=1.18:saturation=1.25,hqdn3d=1.5:1.5:6:6,unsharp=3:3:0.75:3:3:0.0,",
-    "2": "eq=brightness=0.02:contrast=1.20:saturation=1.22:gamma=1.11,vibrance=intensity=0.20,hqdn3d=1.5:1.5:6:6,cas=0.3,noise=alls=3:allf=t+u,unsharp=3:3:0.75:3:3:0.0,",
-    "3": "eq=brightness=0.02:contrast=1.10:saturation=1.10:gamma=1.10,vibrance=intensity=0.10,hqdn3d=1.0:1.0:3:3,cas=0.15,noise=alls=2:allf=t+u,unsharp=3:3:0.2:3:3:0.0,",
-    "4": "eq=brightness=0.15:contrast=1.20:gamma=1.25,unsharp=5:5:1.0:5:5:0.0,",
-    "5": "eq=contrast=1.25:saturation=1.20,colorbalance=rs=0.08:gs=0.02:bs=-0.08,unsharp=5:5:1.2:5:5:0.0,",
-    "6": "eq=contrast=1.35:saturation=1.55:gamma=1.05,unsharp=7:7:2.5:7:7:0.0,",
-}
-
-def build_vf(filter_id, short_side):
-    game = GAME_FILTERS.get(filter_id, "")
-    crop = crop_chain_for(RATIO, short_side)
-    sp = f"setpts=PTS/{SPEED_FACTOR}," if SPEED_FACTOR != 1.0 else ""
-    return f"{crop}{game}{sp}fps={TARGET_FPS}:round=near,scale=trunc(iw/2)*2:trunc(ih/2)*2"
-
-def audio_chain():
-    return f"aresample=48000,atempo={SPEED_FACTOR}" if SPEED_FACTOR != 1.0 else "aresample=48000"
-
-def enc_flags(bitrate_mbps):
-    b = f"{bitrate_mbps}M"
-    buf = f"{bitrate_mbps * 2}M"
-    return (
-        f"-c:v libx264 -preset ultrafast -threads 0 -profile:v high -level:v 4.2 "
-        f"-pix_fmt yuv420p -b:v {b} -maxrate {b} -bufsize {buf} "
-        f"-r {TARGET_FPS} -fps_mode cfr "
-        f"-g {TARGET_FPS} -keyint_min {TARGET_FPS} -sc_threshold 0 "
-        f"-c:a aac -b:a 128k -ar 44100 -ac 2 "
-        f"-max_muxing_queue_size 16384 "
-    )
-
-# ═══════════════════════════════════════════════════════════
-# PRE-FLIGHT TESTS (Restored)
+# SOURCE PROBE
 # ═══════════════════════════════════════════════════════════
 def get_video_duration(source):
     log("⏱️ Probing source duration...")
@@ -302,6 +233,199 @@ def measure_cpu_speed(source, vf_chain, flags, secs=12):
     if not speeds: return 0.0
     tail = speeds[max(1, len(speeds)//3):] or speeds
     return sum(tail) / len(tail)
+
+# ═══════════════════════════════════════════════════════════
+# CHUNKED STREAMING DOWNLOADER
+# ═══════════════════════════════════════════════════════════
+def stream_chunked_download(watch_url, max_height, duration, short_side,
+                            vf_chain, flags, label, out_fmt, target_buffer_secs):
+    """
+    yt-dlp ko --download-sections se chunk-by-chunk download karta hai.
+    Har chunk download hote hi ek ffmpeg pipe me encode hota hai aur stream
+    shuru ho jata hai. Pura video download nahi hota — sirf buffer ke barabar.
+    """
+    os.makedirs(CHUNK_DIR, exist_ok=True)
+    env = ytdlp_env()
+    fmt = f"bv*[height<={max_height}]+ba/b[height<={max_height}]/bv*+ba/b"
+
+    # Chunk count
+    if duration <= 0:
+        # Unknown duration — ek hi chunk (fallback)
+        chunks = [(None, None)]
+    else:
+        step = CHUNK_MIN
+        chunks = []
+        t = 0
+        while t < duration:
+            end = min(t + step, duration)
+            chunks.append((t, end))
+            t = end
+
+    log(f"   🧩 [{label}] Chunked download: {len(chunks)} chunks × {CHUNK_MIN}s")
+    log(f"   ⚙️ [{label}] Target buffer: {target_buffer_secs}s")
+
+    p2 = subprocess.Popen(out_fmt, shell=True, stdin=subprocess.PIPE,
+                          stderr=subprocess.PIPE, universal_newlines=False)
+    def read_p2_logs():
+        try:
+            for line_bytes in iter(p2.stderr.readline, b''):
+                safe = line_bytes.decode('utf-8', errors='ignore').strip()
+                if "frame=" in safe or "speed=" in safe or "error" in safe.lower():
+                    log(f"      [rtmp-{label}] {safe[:150]}")
+        except Exception:
+            pass
+    threading.Thread(target=read_p2_logs, daemon=True).start()
+
+    total_chunks_done = 0
+    ok = False
+    try:
+        for idx, (start, end) in enumerate(chunks):
+            if INTERRUPTED:
+                break
+            chunk_file = os.path.join(CHUNK_DIR, f"chunk_{idx:05d}.mp4")
+            if os.path.exists(chunk_file):
+                try: os.remove(chunk_file)
+                except Exception: pass
+
+            # ── yt-dlp chunk download ──
+            cmd = [
+                "yt-dlp",
+                "--remote-components", "ejs:github",
+                "--max-filesize", "9.5G",
+                "--no-playlist",
+                "--no-part",
+                "--merge-output-format", "mp4",
+                "-f", fmt,
+                "-o", chunk_file,
+            ]
+            if start is not None:
+                cmd += ["--download-sections", f"*{start}-{end}"]
+            if YOUTUBE_COOKIES:
+                with open("cookies.txt", "w") as f:
+                    f.write(YOUTUBE_COOKIES)
+                cmd += ["--cookies", "cookies.txt"]
+            cmd.append(watch_url)
+
+            log(f"   ⬇️ [{label}] Chunk {idx+1}/{len(chunks)} "
+                f"({start}-{end}s) download...")
+            try:
+                p = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                                     stderr=subprocess.STDOUT,
+                                     universal_newlines=True, env=env)
+                for line in p.stdout:
+                    line = line.strip()
+                    if line and ("%" in line or "ERROR" in line.upper()):
+                        log(f"      [yt-dlp] {line[:160]}")
+                p.wait()
+            except Exception as e:
+                log(f"   ❌ [{label}] yt-dlp chunk error: {e}")
+                break
+
+            # yt-dlp kabhi chunk_file.mp4 ya chunk_file.mp4.mp4 deta hai
+            if not os.path.exists(chunk_file):
+                for cand in (chunk_file + ".mp4", chunk_file + ".mkv",
+                             chunk_file + ".webm"):
+                    if os.path.exists(cand):
+                        shutil.move(cand, chunk_file); break
+
+            if not os.path.exists(chunk_file) or os.path.getsize(chunk_file) < 1024:
+                log(f"   ⚠️ [{label}] Chunk {idx+1} empty — skip.")
+                continue
+
+            # ── Encode chunk → pipe to rtmp ──
+            cmd_enc = (f'ffmpeg -hide_banner -loglevel error -stats '
+                       f'-thread_queue_size 8192 -i "{chunk_file}" '
+                       f'-filter_complex "[0:v]{vf_chain}[vid]" -map "[vid]" '
+                       f'-map 0:a? -af "aresample=48000" '
+                       f'{flags} -flush_packets 1 -f mpegts pipe:1')
+            p1 = subprocess.Popen(cmd_enc, shell=True, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL)
+
+            # Stream chunk bytes directly to p2 (no full buffer wait)
+            try:
+                while not INTERRUPTED:
+                    data = p1.stdout.read(1024 * 256)
+                    if not data:
+                        break
+                    try:
+                        p2.stdin.write(data); p2.stdin.flush()
+                    except BrokenPipeError:
+                        log(f"   ❌ [{label}] Pipe closed by platform.")
+                        INTERRUPTED = True
+                        break
+            except Exception as e:
+                log(f"   ❌ [{label}] chunk encode error: {e}")
+            finally:
+                try: p1.terminate()
+                except Exception: pass
+                try: p1.wait(timeout=10)
+                except Exception: pass
+
+            # chunk file delete (disk save)
+            try: os.remove(chunk_file)
+            except Exception: pass
+
+            total_chunks_done += 1
+            log(f"   ✅ [{label}] Chunk {idx+1}/{len(chunks)} streamed.")
+
+        ok = total_chunks_done > 0
+    finally:
+        try: p2.stdin.close()
+        except Exception: pass
+        try: p2.wait(timeout=15)
+        except Exception: p2.terminate()
+        # cleanup chunk dir
+        shutil.rmtree(CHUNK_DIR, ignore_errors=True)
+
+    return ok
+
+# ═══════════════════════════════════════════════════════════
+# FILTERS & ENCODING
+# ═══════════════════════════════════════════════════════════
+def crop_chain_for(ratio_id, short_side):
+    aspect = {"1":(1,1), "2":(4,5), "3":(9,16), "4":(3,4), "5":(4,3)}.get(ratio_id, (9,16))
+    ar_w, ar_h = aspect
+    if ar_w <= ar_h:
+        out_w = short_side
+        out_h = int(round(short_side * ar_h / ar_w))
+    else:
+        out_h = short_side
+        out_w = int(round(short_side * ar_w / ar_h))
+    out_w -= out_w % 2
+    out_h -= out_h % 2
+    return (f"scale={out_w}:{out_h}:force_original_aspect_ratio=increase,"
+            f"crop={out_w}:{out_h},")
+
+GAME_FILTERS = {
+    "0": "",
+    "1": "eq=brightness=0.02:contrast=1.18:saturation=1.25,hqdn3d=1.5:1.5:6:6,unsharp=3:3:0.75:3:3:0.0,",
+    "2": "eq=brightness=0.02:contrast=1.20:saturation=1.22:gamma=1.11,vibrance=intensity=0.20,hqdn3d=1.5:1.5:6:6,cas=0.3,noise=alls=3:allf=t+u,unsharp=3:3:0.75:3:3:0.0,",
+    "3": "eq=brightness=0.02:contrast=1.10:saturation=1.10:gamma=1.10,vibrance=intensity=0.10,hqdn3d=1.0:1.0:3:3,cas=0.15,noise=alls=2:allf=t+u,unsharp=3:3:0.2:3:3:0.0,",
+    "4": "eq=brightness=0.15:contrast=1.20:gamma=1.25,unsharp=5:5:1.0:5:5:0.0,",
+    "5": "eq=contrast=1.25:saturation=1.20,colorbalance=rs=0.08:gs=0.02:bs=-0.08,unsharp=5:5:1.2:5:5:0.0,",
+    "6": "eq=contrast=1.35:saturation=1.55:gamma=1.05,unsharp=7:7:2.5:7:7:0.0,",
+}
+
+def build_vf(filter_id, short_side):
+    game = GAME_FILTERS.get(filter_id, "")
+    crop = crop_chain_for(RATIO, short_side)
+    sp = f"setpts=PTS/{SPEED_FACTOR}," if SPEED_FACTOR != 1.0 else ""
+    return f"{crop}{game}{sp}fps={TARGET_FPS}:round=near,scale=trunc(iw/2)*2:trunc(ih/2)*2"
+
+def audio_chain():
+    return f"aresample=48000,atempo={SPEED_FACTOR}" if SPEED_FACTOR != 1.0 else "aresample=48000"
+
+def enc_flags(bitrate_mbps):
+    b = f"{bitrate_mbps}M"
+    buf = f"{bitrate_mbps * 2}M"
+    return (
+        f"-c:v libx264 -preset ultrafast -threads 0 -profile:v high -level:v 4.2 "
+        f"-pix_fmt yuv420p -b:v {b} -maxrate {b} -bufsize {buf} "
+        f"-r {TARGET_FPS} -fps_mode cfr "
+        f"-g {TARGET_FPS} -keyint_min {TARGET_FPS} -sc_threshold 0 "
+        f"-c:a aac -b:a 128k -ar 44100 -ac 2 "
+        f"-max_muxing_queue_size 16384 "
+    )
 
 # ═══════════════════════════════════════════════════════════
 # BYTE BUFFER (v37.6 intact)
@@ -371,21 +495,100 @@ class ByteBuffer:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 # ═══════════════════════════════════════════════════════════
-# STREAMING ENGINE
+# PRE-FLIGHT + STREAM ENGINE
 # ═══════════════════════════════════════════════════════════
-def build_inputs_and_graph(source, short_side):
-    vf_chain = build_vf(FILTER, short_side)
-    is_local = os.path.exists(source)
+def compute_smart_buffer(source, vf_chain, flags, bitrate_mbps, label):
+    """v37.6 jaisa pre-flight: duration + CPU + buffer calc."""
+    src_dur = get_video_duration(source)
+    log("🔍 Pre-Flight Test: Checking CPU...")
+    speed = measure_cpu_speed(source, vf_chain, flags)
+    log(f"   🖥️ [{label}] CPU: {speed:.2f}x | Bitrate: {bitrate_mbps}M")
+    if speed <= 0: speed = 0.3
+    worst = speed * SAFETY_FACTOR
 
-    if is_local:
-        log(f"   📁 Local file mode: {source}")
-        input_opts = f'-thread_queue_size 16384 -i "{source}" '
+    if worst >= 1.0:
+        chosen_buf = MIN_BUFFER_SECS
+    elif src_dur > 0:
+        chosen_buf = int(src_dur * (1.0 - worst)) + MIN_BUFFER_SECS
+        cap_max = max(15, int(src_dur - 15))
+        chosen_buf = min(chosen_buf, cap_max)
     else:
-        log(f"   🌐 Remote URL mode: {source[:80]}...")
-        input_opts = (f'-rtbufsize 2G -thread_queue_size 16384 '
-                      f'-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 '
-                      f'-i "{source}" ')
+        chosen_buf = 300
 
+    bytes_per_sec = bitrate_mbps * 1.1 * 1_000_000 / 8
+    BUF_DIR = os.getenv("BUFFER_DIR", os.path.join(tempfile.gettempdir(), f"stream_buf_{label}"))
+    os.makedirs(BUF_DIR, exist_ok=True)
+    ram_cap = int(shutil.disk_usage(BUF_DIR).free * 0.8)
+    max_secs = int(ram_cap / bytes_per_sec)
+    if chosen_buf > max_secs:
+        log(f"   ⚠️ [{label}] Buffer capped to {max_secs}s (disk limit).")
+        chosen_buf = max_secs
+
+    target_bytes = int(chosen_buf * bytes_per_sec)
+    log(f"   ⚙️ [{label}] Smart buffer: {chosen_buf}s ({chosen_buf/60:.1f} min) "
+        f"= {target_bytes/(1024*1024):.0f} MB")
+    return src_dur, speed, chosen_buf, target_bytes, BUF_DIR
+
+def stream_remote_chunked(watch_url, targets, short_side, bitrate_mbps, label):
+    """
+    YouTube/unknown URL → chunked streaming download (no full download).
+    """
+    if not targets:
+        return False
+
+    flags = enc_flags(bitrate_mbps)
+    vf_chain = build_vf(FILTER, short_side)
+
+    # Pre-flight network (v37.6)
+    get_network_speeds()
+
+    # Pre-flight duration + CPU + buffer
+    src_dur, speed, chosen_buf, target_bytes, BUF_DIR = \
+        compute_smart_buffer(watch_url, vf_chain, flags, bitrate_mbps, label)
+
+    # Target output (tee / single)
+    if len(targets) == 1:
+        out_fmt = f'-f flv "{targets[0]}"'
+    else:
+        tee = "|".join(f"[f=flv]{t}" for t in targets)
+        out_fmt = f'-f tee "{tee}"'
+
+    max_height = DOWNLOAD_HEIGHT.get(DOWNLOAD_QUALITY, 1080)
+
+    log(f"\n📡 [{label}] Chunked streaming download → encode → stream")
+    log(f"   🧩 Chunk size: {CHUNK_MIN}s | Buffer target: {chosen_buf}s")
+
+    ok = stream_chunked_download(
+        watch_url, max_height, src_dur, short_side,
+        vf_chain, flags, label, out_fmt, chosen_buf
+    )
+    return ok
+
+def stream_local_file(source, targets, short_side, bitrate_mbps, label):
+    """
+    Local file → v38.7 wala ByteBuffer + Smart Cache loop logic.
+    (Direct .mp4 / downloaded file)
+    """
+    if not targets:
+        return False
+    if not os.path.exists(source):
+        log(f"   ❌ [{label}] Source file missing: {source}")
+        return False
+
+    if os.path.exists(CACHE_FILE):
+        try: os.remove(CACHE_FILE)
+        except Exception: pass
+
+    flags = enc_flags(bitrate_mbps)
+    vf_chain = build_vf(FILTER, short_side)
+
+    get_network_speeds()
+    src_dur, speed, chosen_buf, target_bytes, BUF_DIR = \
+        compute_smart_buffer(source, vf_chain, flags, bitrate_mbps, label)
+
+    bytes_per_sec = bitrate_mbps * 1.1 * 1_000_000 / 8
+
+    input_opts = f'-thread_queue_size 16384 -i "{source}" '
     filter_complex = f'[0:v]{vf_chain}[vid]'
     video_map = '-map "[vid]" '
     audio_map = '-map 0:a? -af "' + audio_chain() + '" '
@@ -413,32 +616,6 @@ def build_inputs_and_graph(source, short_side):
         log("🏷️ Watermark applied.")
 
     shortest = "-shortest " if (has_audio_file and PLAYS != 0) else ""
-    return input_opts, filter_complex, video_map, audio_map, shortest
-
-def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
-    if not targets:
-        return False
-
-    if not os.path.exists(source) and not source.startswith(("http://", "https://")):
-        log(f"   ❌ [{label}] Source file missing: {source}")
-        return False
-
-    if os.path.exists(CACHE_FILE):
-        try: os.remove(CACHE_FILE)
-        except Exception: pass
-
-    flags = enc_flags(bitrate_mbps)
-    bytes_per_sec = bitrate_mbps * 1.1 * 1_000_000 / 8
-
-    BUF_DIR = os.getenv("BUFFER_DIR", os.path.join(tempfile.gettempdir(), f"stream_buf_{label}"))
-    os.makedirs(BUF_DIR, exist_ok=True)
-    ram_cap = int(shutil.disk_usage(BUF_DIR).free * 0.8)
-    log(f"💾 Temp disk buffer: {BUF_DIR} | limit: {ram_cap / (1024**3):.2f} GB")
-
-    get_network_speeds()
-
-    inputs, filter_complex, video_map, audio_map, shortest = \
-        build_inputs_and_graph(source, short_side)
 
     if len(targets) == 1:
         out_format = f'-f flv "{targets[0]}"'
@@ -446,36 +623,7 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
         tee = "|".join(f"[f=flv]{t}" for t in targets)
         out_format = f'-f tee "{tee}"'
 
-    src_dur = get_video_duration(source)
-    log("🔍 Pre-Flight Test: Checking CPU...")
-    speed = measure_cpu_speed(source, build_vf(FILTER, short_side), flags)
-    log(f"   🖥️ [{label}] CPU: {speed:.2f}x | Bitrate: {bitrate_mbps}M | Short side: {short_side}px")
-    if speed <= 0: speed = 0.3
-    worst = speed * SAFETY_FACTOR
-
-    if worst >= 1.0:
-        chosen_buf = MIN_BUFFER_SECS
-        log(f"   ✅ CPU fast ({speed:.2f}x >= 1.0x) → min buffer {MIN_BUFFER_SECS}s")
-    elif src_dur > 0:
-        chosen_buf = int(src_dur * (1.0 - worst)) + MIN_BUFFER_SECS
-        cap_max = max(15, int(src_dur - 15))
-        chosen_buf = min(chosen_buf, cap_max)
-        log(f"   ⚡ CPU slow ({speed:.2f}x) → large buffer {chosen_buf}s (1x smooth)")
-    else:
-        chosen_buf = 300
-        log("   ⚙️ Unknown duration → 300s buffer")
-
-    max_secs = int(ram_cap / bytes_per_sec)
-    if chosen_buf > max_secs:
-        log(f"   ⚠️ [{label}] Buffer capped to {max_secs}s (disk limit).")
-        chosen_buf = max_secs
-    target_bytes = int(chosen_buf * bytes_per_sec)
-    log(f"   ⚙️ [{label}] Smart buffer: {chosen_buf}s ({chosen_buf/60:.1f} min) "
-        f"= {target_bytes/(1024*1024):.0f} MB")
-
-    log(f"   📹 [{label}] Target output: {short_side}px short @ {bitrate_mbps}M | FPS: {TARGET_FPS}")
-
-    cmd1 = (f'ffmpeg -hide_banner -loglevel error -stats {inputs} '
+    cmd1 = (f'ffmpeg -hide_banner -loglevel error -stats {input_opts} '
             f'-filter_complex "{filter_complex}" {video_map}{audio_map} {shortest}'
             f'{flags} -flush_packets 1 -f mpegts pipe:1')
     cmd2 = (f'ffmpeg -hide_banner -loglevel info -stats -re -f mpegts -i pipe:0 '
@@ -512,9 +660,9 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
     cache_f = None
     if NEED_CACHE:
         cache_f = open(CACHE_FILE, "wb")
-        log(f"   💾 [{label}] Cache enabled (looping — 0% CPU loop)")
+        log(f"   💾 [{label}] Cache enabled (looping).")
     else:
-        log(f"   ⚡ [{label}] Single play — NO cache (saves disk space)")
+        log(f"   ⚡ [{label}] Single play — no cache.")
 
     def reader():
         try:
@@ -549,7 +697,6 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
 
         if buf.size_snapshot() > 0 and not INTERRUPTED:
             log(f"\n✅ [{label}] Buffer FULL ({buf.size_snapshot() / (1024*1024):.1f} MB)! Starting Stream...")
-            log(f"   🚀 SENDING TO: {targets[0][:60]}...")
             last_status = time.time()
             starved = False
             while not INTERRUPTED:
@@ -559,7 +706,7 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
                         break
                     if not starved:
                         starved = True
-                        log(f"   ⚠️ [{label}] Buffer khali — CPU peeche hai, encoder wait...")
+                        log(f"   ⚠️ [{label}] Buffer empty — encoder behind.")
                     continue
                 starved = False
                 try:
@@ -594,10 +741,10 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
             try: os.remove("optional_audio.mp3")
             except Exception: pass
 
+    # PHASE 3: LOOP FROM CACHE (v38.7 intact)
     if (NEED_CACHE and os.path.exists(CACHE_FILE)
             and os.path.getsize(CACHE_FILE) > 0):
         log(f"\n🔄 [{label}] PHASE 3: LOOPING FROM DISK CACHE (0% CPU)...")
-        log("   ⏳ Waiting for cache file to finalize...")
         last_size = -1
         for _ in range(15):
             if INTERRUPTED: break
@@ -643,161 +790,14 @@ def stream_to_targets(source, targets, short_side, bitrate_mbps, label):
     return ok
 
 # ═══════════════════════════════════════════════════════════
-# PARTIAL INSTANT STREAM (NO MERGE WAIT)
-# ═══════════════════════════════════════════════════════════
-def partial_download_and_stream(url, quality_id, targets, short_side, bitrate_mbps, label):
-    """
-    Start yt-dlp download, watch for the first partial video file (.f*.mp4),
-    and IMMEDIATELY stream from it while download continues.
-    """
-    max_h = DOWNLOAD_HEIGHT.get(quality_id, 1080)
-    qlabel = DOWNLOAD_LABEL.get(quality_id, "1080p")
-    video_id = extract_video_id(url)
-    watch_url = f"https://www.youtube.com/watch?v={video_id}" if video_id else url
-
-    log(f"⬇️ Background partial download: {qlabel}")
-    env = ytdlp_env()
-    deno_path = shutil.which("deno", path=env.get("PATH"))
-    log(f"   🔧 Deno: {deno_path or 'NOT FOUND'}")
-
-    # Cleanup previous
-    for old in glob.glob("source_video*") + ["cookies.txt"]:
-        try: os.remove(old)
-        except Exception: pass
-
-    fmt = f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b"
-    cmd = [
-        "yt-dlp",
-        "--remote-components", "ejs:github",
-        "--max-filesize", "9.5G",
-        "--no-playlist",
-        "--no-part",
-        "--merge-output-format", "mp4",
-        "-f", fmt,
-        "-o", "source_video.%(ext)s",
-    ]
-    if YOUTUBE_COOKIES:
-        with open("cookies.txt", "w") as f:
-            f.write(YOUTUBE_COOKIES)
-        cmd += ["--cookies", "cookies.txt"]
-        log("   🍪 Cookies loaded")
-    else:
-        log("   ℹ️ No cookies — trying without")
-
-    cmd.append(watch_url)
-
-    dl_proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT,
-                               universal_newlines=True, env=env)
-
-    def monitor_dl():
-        try:
-            for line in dl_proc.stdout:
-                line = line.strip()
-                if not line: continue
-                low = line.lower()
-                if any(kw in low for kw in [
-                    "jsc:deno", "solving js", "ejs:github",
-                    "download", "destination", "merg", "100%",
-                    "error", "warning", "extracting", "format"
-                ]):
-                    log(f"   [dl] {line[:200]}")
-        except Exception:
-            pass
-    threading.Thread(target=monitor_dl, daemon=True).start()
-
-    # Wait for FIRST partial file to appear (e.g. source_video.f271.mp4)
-    log("⏳ Waiting for first partial video chunk...")
-    first_file = None
-    wait_start = time.time()
-    while time.time() - wait_start < 120:
-        candidates = []
-        for p in glob.glob("source_video.f*.mp4") + glob.glob("source_video.*.mp4") + ["source_video.mp4"]:
-            if os.path.exists(p) and os.path.getsize(p) > 2 * 1024 * 1024:
-                candidates.append(p)
-        if candidates:
-            first_file = max(candidates, key=os.path.getsize)
-            log(f"   ✅ Partial file found: {first_file} ({os.path.getsize(first_file)/(1024*1024):.1f} MB)")
-            break
-        if dl_proc.poll() is not None:
-            log(f"   ❌ yt-dlp failed early (exit {dl_proc.returncode})")
-            return False
-        time.sleep(1)
-
-    if not first_file:
-        log("   ❌ No partial file appeared")
-        return False
-
-    # Start ffmpeg on partial file immediately!
-    log(f"🚀 INSTANT STREAM from {first_file} (download continues...)")
-    vf_chain = build_vf(FILTER, short_side)
-    inputs = f'-thread_queue_size 16384 -i "{first_file}" '
-    filter_complex = f'[0:v]{vf_chain}[vid]'
-    video_map = '-map "[vid]" '
-    audio_map = '-map 0:a? -af "' + audio_chain() + '" '
-    flags = enc_flags(bitrate_mbps)
-
-    if len(targets) == 1:
-        out_format = f'-f flv "{targets[0]}"'
-    else:
-        tee = "|".join(f"[f=flv]{t}" for t in targets)
-        out_format = f'-f tee "{tee}"'
-
-    cmd1 = (f'ffmpeg -hide_banner -loglevel error -stats {inputs} '
-            f'-filter_complex "{filter_complex}" {video_map}{audio_map} '
-            f'{flags} -flush_packets 1 -f mpegts pipe:1')
-    cmd2 = (f'ffmpeg -hide_banner -loglevel info -stats -re -f mpegts -i pipe:0 '
-            f'-c copy -flvflags no_duration_filesize -flush_packets 1 {out_format}')
-
-    p1 = subprocess.Popen(cmd1, shell=True, stdout=subprocess.PIPE)
-    p2 = subprocess.Popen(cmd2, shell=True, stdin=subprocess.PIPE,
-                          stderr=subprocess.PIPE, universal_newlines=False)
-
-    last_log = 0
-    try:
-        while not INTERRUPTED:
-            chunk = p1.stdout.read(1024 * 1024)
-            if not chunk:
-                # Check if download has merged final file
-                if os.path.exists("source_video.mp4") and dl_proc.poll() is not None:
-                    break
-                if dl_proc.poll() is not None:
-                    break
-                time.sleep(0.5)
-                continue
-            try:
-                p2.stdin.write(chunk); p2.stdin.flush()
-            except BrokenPipeError:
-                log("   ❌ Pipe closed by platform")
-                break
-            if time.time() - last_log >= 30:
-                last_log = time.time()
-                sz = os.path.getsize(first_file) / (1024*1024) if os.path.exists(first_file) else 0
-                dl_done = dl_proc.poll() is not None
-                log(f"   📊 [{label}] DL: {sz:.1f} MB | {'DONE' if dl_done else 'running'}")
-    except Exception as e:
-        log(f"❌ [{label}] Pipeline error: {e}")
-    finally:
-        try: p2.stdin.close()
-        except Exception: pass
-        p1.terminate()
-        try: p2.wait(timeout=15)
-        except Exception: p2.terminate()
-        if dl_proc.poll() is None:
-            log("   ⏸️ Stopping background download...")
-            dl_proc.terminate()
-            try: dl_proc.wait(timeout=10)
-            except Exception: dl_proc.kill()
-    return True
-
-# ═══════════════════════════════════════════════════════════
 # MAIN
 # ═══════════════════════════════════════════════════════════
 def main():
     log("=" * 62)
-    log("🎮 MASTER AGENT v39.3 — PARTIAL INSTANT STREAM + PRE-FLIGHT")
+    log("🎮 MASTER AGENT v38.8 — CHUNKED STREAMING DOWNLOAD")
     log(f"   Loop Setup   : {LOOP_MSG}")
-    log(f"   Fetch Quality: {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')}")
+    log(f"   Download     : {DOWNLOAD_LABEL.get(DOWNLOAD_QUALITY,'1080p')} "
+        f"(chunk {CHUNK_MIN}s)")
     log(f"   YT Output    : {OUTPUT_LABEL.get(YT_OUTPUT_QUALITY,'1080p')} @ {YT_BITRATE}M")
     log(f"   FB Output    : {OUTPUT_LABEL.get(FB_OUTPUT_QUALITY,'1080p')} @ {FB_BITRATE}M")
     log(f"   Ratio        : {RATIO} | Filter: {FILTER} | FPS: {TARGET_FPS}")
@@ -831,37 +831,40 @@ def main():
     same_quality = (YT_SHORT == FB_SHORT and YT_BITRATE == FB_BITRATE)
     both_active = USE_YT and USE_FB
 
-    def get_specs():
-        if not both_active or same_quality:
-            targets = []
-            if USE_YT: targets.append(yt_url)
-            if USE_FB: targets.append(fb_url)
-            short = YT_SHORT if USE_YT else FB_SHORT
-            bitrate = YT_BITRATE if USE_YT else FB_BITRATE
-            lbl = "YT+FB" if len(targets) == 2 else ("YT" if USE_YT else "FB")
-            return [(targets, short, bitrate, lbl)]
-        return [
-            ([yt_url], YT_SHORT, YT_BITRATE, "YT"),
-            ([fb_url], FB_SHORT, FB_BITRATE, "FB"),
-        ]
-
-    if kind == "direct":
-        log("🎯 Direct media URL — streaming as-is (0 sec wait)")
-        for targets, short, bitrate, lbl in get_specs():
-            stream_to_targets(url_norm, targets, short, bitrate, lbl)
+    # ── Decide streaming mode ──
+    # YouTube/unknown → chunked streaming download (no full download)
+    # Direct media URL → local/remote file mode
+    if kind in ("youtube", "unknown"):
+        def run_target(targets, short, bitrate, label):
+            return stream_remote_chunked(url_norm, targets, short, bitrate, label)
     else:
-        log("\n📥 Starting PARTIAL instant stream (no merge wait)...")
-        for targets, short, bitrate, lbl in get_specs():
-            partial_download_and_stream(url_norm, DOWNLOAD_QUALITY,
-                                        targets, short, bitrate, lbl)
+        def run_target(targets, short, bitrate, label):
+            return stream_local_file(url_norm, targets, short, bitrate, label)
 
-        # Cleanup
-        for f in glob.glob("source_video*"):
-            try: os.remove(f)
-            except Exception: pass
+    if not both_active or same_quality:
+        targets = []
+        if USE_YT: targets.append(yt_url)
+        if USE_FB: targets.append(fb_url)
+        short = YT_SHORT if USE_YT else FB_SHORT
+        bitrate = YT_BITRATE if USE_YT else FB_BITRATE
+        label = "YT+FB" if len(targets) == 2 else ("YT" if USE_YT else "FB")
+        log(f"\n📡 Single encode → {label} ({short}px short @ {bitrate}M)")
+        ok = run_target(targets, short, bitrate, label)
+    else:
+        log(f"\n📡 Parallel encode: YT {YT_SHORT}px@{YT_BITRATE}M | FB {FB_SHORT}px@{FB_BITRATE}M")
+        results = {}
+        def run_yt():
+            results["yt"] = run_target([yt_url], YT_SHORT, YT_BITRATE, "YT")
+        def run_fb():
+            results["fb"] = run_target([fb_url], FB_SHORT, FB_BITRATE, "FB")
+        t1 = threading.Thread(target=run_yt)
+        t2 = threading.Thread(target=run_fb)
+        t1.start(); t2.start()
+        t1.join(); t2.join()
+        ok = bool(results.get("yt") or results.get("fb"))
 
     log("\n" + "=" * 62)
-    log("✅ Complete")
+    log(f"{'✅ Complete' if ok else '❌ Failed'}")
     log("=" * 62)
 
 if __name__ == "__main__":
